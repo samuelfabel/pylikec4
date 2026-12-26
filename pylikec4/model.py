@@ -124,4 +124,340 @@ def _descendants(eid: str, elements: dict[str, Element]) -> list[str]:
         current = stack.pop()
         out.append(current)
         stack.extend(reversed(elements[current].children))
-    returniA½ÕÐ(()‘•˜}µ•É•}ÍÁ•¥™¥…Ñ¥½¸¡Á…ÉÍ•‘}±¥ÍÐè±¥ÍÑmA…ÉÍ•‘M½ÕÉ•t¤€´øMÁ•¥™¥…Ñ¥½¸è(€€€ÍÁ•Œ€ôMÁ•¥™¥…Ñ¥½¸ ¤(€€€™½ÈÁ…ÉÍ•¥¸Á…ÉÍ•‘}±¥ÍÐè(€€€€€€€™½È­¥¹¥¸Á…ÉÍ•¹•±•µ•¹Ñ}­¥¹‘Ìè(€€€€€€€€€€€ÍÁ•Œ¹•±•µ•¹Ñ}­¥¹‘Ím­¥¹¹¹…µ•t€ô­¥¹(€€€€€€€™½È­¥¹¥¸Á…ÉÍ•¹É•±…Ñ¥½¹Í¡¥Á}­¥¹‘Ìè(€€€€€€€€€€€ÍÁ•Œ¹É•±…Ñ¥½¹Í¡¥Á}­¥¹‘Ím­¥¹¹¹…µ•t€ô­¥¹(€€€€€€€™½ÈÑ…œ¥¸Á…ÉÍ•¹Ñ…Ìè(€€€€€€€€€€€ÍÁ•Œ¹Ñ…ÍmÑ…œ¹¹…µ•t€ôÑ…œ(€€€€€€€ÍÁ•Œ¹½±½ÉÌ¹ÕÁ‘…Ñ”¡Á…ÉÍ•¹½±½ÉÌ¤(€€€É•ÑÕÉ¸ÍÁ•Œ(()‘•˜}‰Õ¥±‘}•±•µ•¹ÑÌ (€€€‘•°è±•µ•¹Ñ•°°(€€€Á…É•¹ÐèÍÑÈð9½¹”°(€€€ÍÁ•ŒèMÁ•¥™¥…Ñ¥½¸°(€€€•±•µ•¹ÑÌè‘¥ÑmÍÑÈ°±•µ•¹Ñt°(€€€Á•¹‘¥¹œè±¥ÍÑmÑÕÁ±•mI•±…Ñ¥½¹•°°±¥ÍÑmÍÑÈð9½¹•t°ÍÑÈð9½¹•ut°(€€€Í½ÕÉ”èÍÑÈð9½¹”°(¤€´ø9½¹”è(€€€™Å¸€ô‘•°¹¹…µ”¥˜Á…É•¹Ð¥Ì9½¹”•±Í”˜‰íÁ…É•¹Ñô¹í‘•°¹¹…µ•ôˆ(€€€¥˜™Å¸¥¸•±•µ•¹ÑÌè(€€€€€€€É…¥Í”5½‘•±ÉÉ½È¡˜‰‘ÕÁ±¥…Ñ”•±•µ•¹Ð€í™Å¹ôœˆ¤(€€€­¥¹‘}‘•°€ôÍÁ•Œ¹•±•µ•¹Ñ}­¥¹‘Ì¹•Ð¡‘•°¹­¥¹¤(€€€¥˜­¥¹‘}‘•°¥Ì9½¹”è(€€€€€€€É…¥Í”5½‘•±ÉÉ½È¡˜‰•±•µ•¹Ð€í™Å¹ôœÕÍ•ÌÕ¹­¹½Ý¸­¥¹€í‘•°¹­¥¹‘ôœˆ¤(€€€ÍÑå±”€ô‘¥Ð¡­¥¹‘}‘•°¹ÍÑå±”¤(€€€ÍÑå±”¹ÕÁ‘…Ñ”¡‘•°¹ÍÑå±”¤(€€€Ñ…Ì€ô}‘•‘ÕÁ”¡l©­¥¹‘}‘•°¹Ñ…Ì°€©‘•°¹Ñ…Ít¤(€€€•±•µ•¹Ð€ô±•µ•¹Ð (€€€€€€€¥õ™Å¸°(€€€€€€€¹…µ”õ‘•°¹¹…µ”°(€€€€€€€­¥¹õ‘•°¹­¥¹°(€€€€€€€Ñ¥Ñ±”õ‘•°¹Ñ¥Ñ±”¥˜‘•°¹Ñ¥Ñ±”¥Ì¹½Ð9½¹”•±Í”€¡­¥¹‘}‘•°¹Ñ¥Ñ±”½È‘•°¹¹…µ”¤°(€€€€€€€ÍÕµµ…Éäõ‘•°¹ÍÕµµ…Éä°(€€€€€€€‘•ÍÉ¥ÁÑ¥½¸õ‘•°¹‘•ÍÉ¥ÁÑ¥½¸¥˜‘•°¹‘•ÍÉ¥ÁÑ¥½¸¥Ì¹½Ð9½¹”•±Í”­¥¹‘}‘•°¹‘•ÍÉ¥ÁÑ¥½¸°(€€€€€€€Ñ•¡¹½±½äõ‘•°¹Ñ•¡¹½±½ä¥˜‘•°¹Ñ•¡¹½±½ä¥Ì¹½Ð9½¹”•±Í”­¥¹‘}‘•°¹Ñ•¡¹½±½ä°(€€€€€€€Ñ…ÌõÑ…Ì°(€€€€€€€ÍÑå±”õÍÑå±”°(€€€€€€€Á…É•¹ÐõÁ…É•¹Ð°(€€€€¤(€€€•±•µ•¹ÑÍm™Å¹t€ô•±•µ•¹Ð(€€€¥˜Á…É•¹Ð¥Ì¹½Ð9½¹”è(€€€€€€€•±•µ•¹ÑÍmÁ…É•¹Ñt¹¡¥±‘É•¸¹…ÁÁ•¹¡™Å¸¤(€€€¡…¥¸€ô}Í½Á•}¡…¥¸¡™Å¸°•±•µ•¹ÑÌ¤(€€€™½ÈÉ•°¥¸‘•°¹É•±…Ñ¥½¹Ìè(€€€€€€€Á•¹‘¥¹œ¹…ÁÁ•¹ ¡É•°°¡…¥¸°™Å¸¤¤(€€€™½È¡¥±¥¸‘•°¹¡¥±‘É•¸è(€€€€€€€}‰Õ¥±‘}•±•µ•¹ÑÌ¡¡¥±°™Å¸°ÍÁ•Œ°•±•µ•¹ÑÌ°Á•¹‘¥¹œ°Í½ÕÉ”¤(()‘•˜½µÁ¥±•}Á…ÉÍ•¡Á…ÉÍ•‘}±¥ÍÐè±¥ÍÑmA…ÉÍ•‘M½ÕÉ•t¤€´ø€‰1¥­•ÑAÉ½©•Ðˆè(€€€ÍÁ•Œ€ô}µ•É•}ÍÁ•¥™¥…Ñ¥½¸¡Á…ÉÍ•‘}±¥ÍÐ¤(€€€•±•µ•¹ÑÌè‘¥ÑmÍÑÈ°±•µ•¹Ñt€ôíô(€€€Á•¹‘¥¹œè±¥ÍÑmÑÕÁ±•mI•±…Ñ¥½¹•°°±¥ÍÑmÍÑÈð9½¹•t°ÍÑÈð9½¹•ut€ômt(€€€™½ÈÁ…ÉÍ•¥¸Á…ÉÍ•‘}±¥ÍÐè(€€€€€€€™½È‘•°¥¸Á…ÉÍ•¹•±•µ•¹ÑÌè(€€€€€€€€€€€}‰Õ¥±‘}•±•µ•¹ÑÌ¡‘•°°9½¹”°ÍÁ•Œ°•±•µ•¹ÑÌ°Á•¹‘¥¹œ°9½¹”¤(€€€€€€€™½ÈÉ•°¥¸Á…ÉÍ•¹É½½Ñ}É•±…Ñ¥½¹Ìè(€€€€€€€€€€€Á•¹‘¥¹œ¹…ÁÁ•¹ ¡É•°°m9½¹•t°9½¹”¤¤((€€€É•±…Ñ¥½¹Í¡¥ÁÌè±¥ÍÑmI•±…Ñ¥½¹Í¡¥Át€ômt(€€€™½È¥¹‘•à°€¡É•°°¡…¥¸°•¹±½Í¥¹œ¤¥¸•¹Õµ•É…Ñ”¡Á•¹‘¥¹œ¤è(€€€€€€€¥˜É•°¹Í½ÕÉ”¥Ì9½¹”è(€€€€€€€€€€€¥˜•¹±½Í¥¹œ¥Ì9½¹”è(€€€€€€€€€€€€€€€É…¥Í”5½‘•±ÉÉ½È ‰É•±…Ñ¥½¹Í¡¥À…Ðµ½‘•°±•Ù•°¹••‘Ì„Í½ÕÉ”•±•µ•¹Ðˆ¤(€€€€€€€€€€€Í½ÕÉ”€ô•¹±½Í¥¹œ(€€€€€€€•±Í”è(€€€€€€€€€€€Í½ÕÉ”€ô}É•Í½±Ù•}É•˜¡É•°¹Í½ÕÉ”°¡…¥¸°•±•µ•¹ÑÌ°•¹±½Í¥¹œ¤(€€€€€€€Ñ…É•Ð€ô}É•Í½±Ù•}É•˜¡É•°¹Ñ…É•Ð°¡…¥¸°•±•µ•¹ÑÌ°•¹±½Í¥¹œ¤(€€€€€€€­¥¹‘}‘•°€ô9½¹”(€€€€€€€¥˜É•°¹­¥¹¥Ì¹½Ð9½¹”è(€€€€€€€€€€€­¥¹‘}‘•°€ôÍÁ•Œ¹É•±…Ñ¥½¹Í¡¥Á}­¥¹‘Ì¹•Ð¡É•°¹­¥¹¤(€€€€€€€€€€€¥˜­¥¹‘}‘•°¥Ì9½¹”è(€€€€€€€€€€€€€€€É…¥Í”5½‘•±ÉÉ½È¡˜‰Õ¹­¹½Ý¸É•±…Ñ¥½¹Í¡¥À­¥¹€íÉ•°¹­¥¹‘ôœˆ¤(€€€€€€€ÍÑå±”€ô‘¥Ð¡­¥¹‘}‘•°¹ÍÑå±”¤¥˜­¥¹‘}‘•°•±Í”íô(€€€€€€€ÍÑå±”¹ÕÁ‘…Ñ”¡É•°¹ÍÑå±”¤(€€€€€€€Ñ…Ì€ô}‘•‘ÕÁ” (€€€€€€€€€€€l¨¡­¥¹‘}‘•°¹Ñ…Ì¥˜­¥¹‘}‘•°•±Í”mt¤°€©É•°¹Ñ…Ít(€€€€€€€€¤(€€€€€€€Ñ¥Ñ±”€ôÉ•°¹Ñ¥Ñ±”(€€€€€€€¥˜Ñ¥Ñ±”¥Ì9½¹”…¹­¥¹‘}‘•°¥Ì¹½Ð9½¹”è(€€€€€€€€€€€Ñ¥Ñ±”€ô­¥¹‘}‘•°¹Ñ¥Ñ±”(€€€€€€€‘•ÍÉ¥ÁÑ¥½¸€ôÉ•°¹‘•ÍÉ¥ÁÑ¥½¸(€€€€€€€¥˜‘•ÍÉ¥ÁÑ¥½¸¥Ì9½¹”…¹­¥¹‘}‘•°¥Ì¹½Ð9½¹”è(€€€€€€€€€€€‘•ÍÉ¥ÁÑ¥½¸€ô­¥¹‘}‘•°¹‘•ÍÉ¥ÁÑ¥½¸(€€€€€€€Ñ•¡¹½±½ä€ôÉ•°¹Ñ•¡¹½±½ä(€€€€€€€¥˜Ñ•¡¹½±½ä¥Ì9½¹”…¹­¥¹‘}‘•°¥Ì¹½Ð9½¹”è(€€€€€€€€€€€Ñ•¡¹½±½ä€ô­¥¹‘}‘•°¹Ñ•¡¹½±½ä(€€€€€€€É•±…Ñ¥½¹Í¡¥ÁÌ¹…ÁÁ•¹ (€€€€€€€€€€€I•±…Ñ¥½¹Í¡¥À (€€€€€€€€€€€€€€€¥õ˜‰É•°µí¥¹‘•à€¬€Åôˆ°(€€€€€€€€€€€€€€€Í½ÕÉ”õÍ½ÕÉ”°(€€€€€€€€€€€€€€€Ñ…É•ÐõÑ…É•Ð°(€€€€€€€€€€€€€€€­¥¹õÉ•°¹­¥¹°(€€€€€€€€€€€€€€€Ñ¥Ñ±”õÑ¥Ñ±”°(€€€€€€€€€€€€€€€‘•ÍÉ¥ÁÑ¥½¸õ‘•ÍÉ¥ÁÑ¥½¸°(€€€€€€€€€€€€€€€Ñ•¡¹½±½äõÑ•¡¹½±½ä°(€€€€€€€€€€€€€€€Ñ…ÌõÑ…Ì°(€€€€€€€€€€€€€€€ÍÑå±”õÍÑå±”°(€€€€€€€€€€€€€€€‰¥‘¥É•Ñ¥½¹…°õÉ•°¹‰¥‘¥É•Ñ¥½¹…°°(€€€€€€€€€€€€¤(€€€€€€€€¤((€€€€Œ5•É”Ù¥•ÝÌ°Íå¹Ñ¡•Í¥é”„‘•™…Õ±Ð¥¹‘•àÙ¥•ÜÝ¡•¸¹½¹”¥Ì‘•™¥¹•¸(€€€Ù¥•ÝÌè‘¥ÑmÍÑÈ°Y¥•Ý•±t€ôíô(€€€™½ÈÁ…ÉÍ•¥¸Á…ÉÍ•‘}±¥ÍÐè(€€€€€€€™½ÈÙ¥•Ü¥¸Á…ÉÍ•¹Ù¥•ÝÌè(€€€€€€€€€€€¥˜Ù¥•Ü¹¥¥¸Ù¥•ÝÌè(€€€€€€€€€€€€€€€É…¥Í”5½‘•±ÉÉ½È¡˜‰‘ÕÁ±¥…Ñ”Ù¥•Ü¥€íÙ¥•Ü¹¥‘ôœˆ¤(€€€€€€€€€€€Ù¥•ÝÍmÙ¥•Ü¹¥‘t€ôÙ¥•Ü(€€€¥˜¹½ÐÙ¥•ÝÌè(€€€€€€€Ù¥•ÝÍl‰¥¹‘•à‰t€ôY¥•Ý•° (€€€€€€€€€€€¥ô‰¥¹‘•àˆ°(€€€€€€€€€€€¹…µ•õQÉÕ”°(€€€€€€€€€€€ÁÉ•‘¥…Ñ•Ìõmt°(€€€€€€€€¤(€€€€€€€™É½´€¹Á…ÉÍ•È¥µÁ½ÉÐAÉ•‘¥…Ñ”°M•±•Ñ½È((€€€€€€€Ù¥•ÝÍl‰¥¹‘•à‰t¹ÁÉ•‘¥…Ñ•Ì¹…ÁÁ•¹ (€€€€€€€€€€€AÉ•‘¥…Ñ”¡½Àô‰¥¹±Õ‘”ˆ°•±•µ•¹ÐõM•±•Ñ½È ‰Á…ÑÑ•É¸ˆ°Á…ÉÑÌô ˆ¨ˆ°¤¤¤(€€€€€€€€¤((€€€É•ÑÕÉ¸1¥­•ÑAÉ½©•Ð (€€€€€€€ÍÁ•¥™¥…Ñ¥½¸õÍÁ•Œ°(€€€€€€€•±•µ•¹ÑÌõ•±•µ•¹ÑÌ°(€€€€€€€É•±…Ñ¥½¹Í¡¥ÁÌõÉ•±…Ñ¥½¹Í¡¥ÁÌ°(€€€€€€€Ù¥•ÝÌõÙ¥•ÝÌ°(€€€€¤(()‘…Ñ…±…ÍÌ)±…ÍÌ1¥­•ÑAÉ½©•Ðè(€€€ÍÁ•¥™¥…Ñ¥½¸èMÁ•¥™¥…Ñ¥½¸(€€€•±•µ•¹ÑÌè‘¥ÑmÍÑÈ°±•µ•¹Ñt(€€€É•±…Ñ¥½¹Í¡¥ÁÌè±¥ÍÑmI•±…Ñ¥½¹Í¡¥Át(€€€Ù¥•ÝÌè‘¥ÑmÍÑÈ°Y¥•Ý•±t((€€€€Œ€´´½¹ÍÑÉÕÑ½ÉÌ€´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´((€€€±…ÍÍµ•Ñ¡½(€€€‘•˜™É½µ}Í½ÕÉ”¡±Ì°Í½ÕÉ”èÍÑÈ°¹…µ”èÍÑÈð9½¹”€ô9½¹”¤€´ø€‰1¥­•ÑAÉ½©•Ðˆè(€€€€€€€€ˆˆ‰½µÁ¥±”½¹”1¥­•ÐÍ½ÕÉ”ÍÑÉ¥¹œ¸ˆˆˆ(€€€€€€€É•ÑÕÉ¸½µÁ¥±•}Á…ÉÍ•¡mÁ…ÉÍ•}Í½ÕÉ”¡Í½ÕÉ”°¹…µ”¥t¤((€€€±…ÍÍµ•Ñ¡½(€€€‘•˜™É½µ}Í½ÕÉ•Ì¡±Ì°Í½ÕÉ•Ìè‘¥ÑmÍÑÈ°ÍÑÉt¤€´ø€‰1¥­•ÑAÉ½©•Ðˆè(€€€€€€€€ˆˆ‰½µÁ¥±”Í•Ù•É…°1¥­•ÐÍ½ÕÉ•Ì°µ•É•¥¹Ñ¼½¹”µ½‘•°¸ˆˆˆ(€€€€€€€É•ÑÕÉ¸½µÁ¥±•}Á…ÉÍ• (€€€€€€€€€€€mÁ…ÉÍ•}Í½ÕÉ”¡Ñ•áÐ°¹…µ”¤™½È¹…µ”°Ñ•áÐ¥¸Í½ÕÉ•Ì¹¥Ñ•µÌ ¥t(€€€€€€€€¤((€€€±…ÍÍµ•Ñ¡½(€€€‘•˜™É½µ}™¥±•Ì¡±Ì°Á…Ñ¡Ìè%Ñ•É…‰±•mÍÑÈðA…Ñ¡t¤€´ø€‰1¥­•ÑAÉ½©•Ðˆè(€€€€€€€€ˆˆ‰½µÁ¥±”Ñ¡”¥Ù•¸€¹ŒÑ€€¼€¹±¥­•ŒÑ€™¥±•Ì¸ˆˆˆ(€€€€€€€Í½ÕÉ•Ìè‘¥ÑmÍÑÈ°ÍÑÉt€ôíô(€€€€€€€™½ÈÉ…Ü¥¸Á…Ñ¡Ìè(€€€€€€€€€€€Á…Ñ €ôA…Ñ ¡É…Ü¤(€€€€€€€€€€€¥˜Á…Ñ ¹¥Í}‘¥È ¤è(€€€€€€€€€€€€€€€™½È¡¥±¥¸½±±•Ñ}Í½ÕÉ•}™¥±•Ì¡Á…Ñ ¤è(€€€€€€€€€€€€€€€€€€€Í½ÕÉ•ÍmÍÑÈ¡¡¥±¥t€ô¡¥±¹É•…‘}Ñ•áÐ¡•¹½‘¥¹œô‰ÕÑ˜´àˆ¤(€€€€€€€€€€€•±Í”è(€€€€€€€€€€€€€€€¥˜¹½ÐÁ…Ñ ¹¥Í}™¥±” ¤è(€€€€€€€€€€€€€€€€€€€É…¥Í”5½‘•±ÉÉ½È¡˜‰Í½ÕÉ”™¥±”¹½Ð™½Õ¹èíÁ…Ñ¡ôˆ¤(€€€€€€€€€€€€€€€Í½ÕÉ•ÍmÍÑÈ¡Á…Ñ ¥t€ôÁ…Ñ ¹É•…‘}Ñ•áÐ¡•¹½‘¥¹œô‰ÕÑ˜´àˆ¤(€€€€€€€¥˜¹½ÐÍ½ÕÉ•Ìè(€€€€€€€€€€€É…¥Í”5½‘•±ÉÉ½È ‰¹¼1¥­•ÐÍ½ÕÉ”™¥±•Ì™½Õ¹ˆ¤(€€€€€€€É•ÑÕÉ¸±Ì¹™É½µ}Í½ÕÉ•Ì¡Í½ÕÉ•Ì¤((€€€±…ÍÍµ•Ñ¡½(€€€‘•˜™É½µ}‘¥È¡±Ì°Á…Ñ èÍÑÈðA…Ñ ¤€´ø€‰1¥­•ÑAÉ½©•Ðˆè(€€€€€€€€ˆˆ‰½µÁ¥±”•Ù•Éä€¹ŒÑ€€¼€¹±¥­•ŒÑ€™¥±”™½Õ¹Õ¹‘•È„‘¥É•Ñ½Éä¸ˆˆˆ(€€€€€€€É•ÑÕÉ¸±Ì¹™É½µ}™¥±•Ì¡mA…Ñ ¡Á…Ñ ¥t¤((€€€€Œ€´´ÅÕ•É¥•Ì€´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´((€€€ÁÉ½Á•ÉÑä(€€€‘•˜Ù¥•Ý}¥‘Ì¡Í•±˜¤€´ø±¥ÍÑmÍÑÉtè(€€€€€€€É•ÑÕÉ¸±¥ÍÐ¡Í•±˜¹Ù¥•ÝÌ¤((€€€ÁÉ½Á•ÉÑä(€€€‘•˜‘•™…Õ±Ñ}Ù¥•Ý}¥¡Í•±˜¤€´øÍÑÈè(€€€€€€€¥˜€‰¥¹‘•àˆ¥¸Í•±˜¹Ù¥•ÝÌè(€€€€€€€€€€€É•ÑÕÉ¸€‰¥¹‘•àˆ(€€€€€€€¥˜Í•±˜¹Ù¥•ÝÌè(€€€€€€€€€€€É•ÑÕÉ¸¹•áÐ¡¥Ñ•È¡Í•±˜¹Ù¥•ÝÌ¤¤(€€€€€€€É…¥Í”Y¥•ÝÉÉ½È ‰Ñ¡”ÁÉ½©•Ð¡…Ì¹¼Ù¥•ÝÌˆ¤((€€€‘•˜•Ñ}Ù¥•Ü¡Í•±˜°Ù¥•Ý}¥èÍÑÈð9½¹”€ô9½¹”¤€´øY¥•Ý•°è(€€€€€€€¥˜Ù¥•Ý}¥¥Ì9½¹”è(€€€€€€€€€€€Ù¥•Ý}¥€ôÍ•±˜¹‘•™…Õ±Ñ}Ù¥•Ý}¥(€€€€€€€¥˜Ù¥•Ý}¥¹½Ð¥¸Í•±˜¹Ù¥•ÝÌè(€€€€€€€€€€€É…¥Í”Y¥•ÝÉÉ½È (€€€€€€€€€€€€€€€˜‰Õ¹­¹½Ý¸Ù¥•Ü€íÙ¥•Ý}¥‘ôœ¸Ù…¥±…‰±”Ù¥•ÝÌèìœ°€œ¹©½¥¸¡Í•±˜¹Ù¥•ÝÌ¤½È€œ¡¹½¹”¤ôˆ(€€€€€€€€€€€€¤(€€€€€€€É•ÑÕÉ¸Í•±˜¹Ù¥•ÝÍmÙ¥•Ý}¥‘t((€€€‘•˜•Ù…±Õ…Ñ•}Ù¥•Ü¡Í•±˜°Ù¥•Ý}¥èÍÑÈð9½¹”€ô9½¹”¤è(€€€€€€€€ˆˆ‰Ù…±Õ…Ñ”„Ù¥•Ü…¹É•ÑÕÉ¸„€é±…ÍÌéùÁå±¥­•ŒÐ¹Ù¥•ÝÌ¹I•Í½±Ù•‘Y¥•Ý€¸ˆˆˆ(€€€€€€€™É½´€¹Ù¥•ÝÌ¥µÁ½ÉÐ•Ù…±Õ…Ñ•}Ù¥•Ü((€€€€€€€Ù¥•Ü€ôÍ•±˜¹•Ñ}Ù¥•Ü¡Ù¥•Ý}¥¤(€€€€€€€É•ÑÕÉ¸•Ù…±Õ…Ñ•}Ù¥•Ü¡Í•±˜°Ù¥•Ü¤((€€€€Œ€´´É•¹‘•É¥¹œ€´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´((€€€‘•˜É•¹‘•É}ÍÙœ (€€€€€€€Í•±˜°(€€€€€€€Ù¥•Ý}¥èÍÑÈð9½¹”€ô9½¹”°(€€€€€€€€¨°(€€€€€€€½±½É}Í¡•µ”èÍÑÈ€ô€‰…ÕÑ¼ˆ°(€€€€¤€´øÍÑÈè(€€€€€€€€ˆˆ‰I•¹‘•È„Ù¥•ÜÑ¼…¸MYÍÑÉ¥¹œ¸ˆˆˆ(€€€€€€€™É½´€¹É•¹‘•È¥µÁ½ÉÐÉ•¹‘•É}Ù¥•Ý}ÍÙœ((€€€€€€€É•ÑÕÉ¸É•¹‘•É}Ù¥•Ý}ÍÙœ¡Í•±˜°Ù¥•Ý}¥°½±½É}Í¡•µ”õ½±½É}Í¡•µ”¤((€€€‘•˜É•¹‘•É}Ý•‰½µÁ½¹•¹Ð (€€€€€€€Í•±˜°(€€€€€€€Ù¥•Ý}¥èÍÑÈð9½¹”€ô9½¹”°(€€€€€€€€¨°(€€€€€€€½±½É}Í¡•µ”èÍÑÈ€ô€‰…ÕÑ¼ˆ°(€€€€€€€‰É½ÝÍ•Èè‰½½°€ôQÉÕ”°(€€€€€€€‘å¹…µ¥}Ù…É¥…¹ÐèÍÑÈ€ô€‰‘¥…É…´ˆ°(€€€€¤€´øÍÑÈè(€€€€€€€€ˆˆ‰I•¹‘•È„Ù¥•Ü…Ì„Í•±˜µ½¹Ñ…¥¹•¥¹Ñ•É…Ñ¥Ù”Ý•ˆ½µÁ½¹•¹Ð¸ˆˆˆ(€€€€€€€™É½´€¹Ý•‰½µÁ½¹•¹Ð¥µÁ½ÉÐÉ•¹‘•É}É•Í½±Ù•‘}Ý•‰½µÁ½¹•¹Ð((€€€€€€€Ù¥•Ü€ôÍ•±˜¹•Ñ}Ù¥•Ü¡Ù¥•Ý}¥¤(€€€€€€€É•Í½±Ù•€ôÍ•±˜¹•Ù…±Õ…Ñ•}Ù¥•Ü¡Ù¥•Ü¹¥¤(€€€€€€€É•ÑÕÉ¸É•¹‘•É}É•Í½±Ù•‘}Ý•‰½µÁ½¹•¹Ð (€€€€€€€€€€€Í•±˜°(€€€€€€€€€€€É•Í½±Ù•°(€€€€€€€€€€€½±½É}Í¡•µ”õ½±½É}Í¡•µ”°(€€€€€€€€€€€‰É½ÝÍ•Èõ‰É½ÝÍ•È°(€€€€€€€€€€€‘å¹…µ¥}Ù…É¥…¹Ðõ‘å¹…µ¥}Ù…É¥…¹Ð°(€€€€€€€€¤((€€€‘•˜É•¹‘•É}…¹Ù…Ì (€€€€€€€Í•±˜°(€€€€€€€Ù¥•Ý}¥èÍÑÈð9½¹”€ô9½¹”°(€€€€€€€€¨°(€€€€€€€½±½É}Í¡•µ”èÍÑÈ€ô€‰…ÕÑ¼ˆ°(€€€€¤€´øÍÑÈè(€€€€€€€€ˆˆ‰I•¹‘•È„Ù¥•ÜÝ¥Ñ !Q50Ô…¹Ù…Ì…¹ML±¥ÀµÁ…Ñ ¡½ÑÍÁ½ÑÌ¸ˆˆˆ(€€€€€€€™É½´€¹…¹Ù…Í}É•¹‘•È¥µÁ½ÉÐÉ•¹‘•É}É•Í½±Ù•‘}…¹Ù…Ì((€€€€€€€Ù¥•Ü€ôÍ•±˜¹•Ñ}Ù¥•Ü¡Ù¥•Ý}¥¤(€€€€€€€É•Í½±Ù•€ôÍ•±˜¹•Ù…±Õ…Ñ•}Ù¥•Ü¡Ù¥•Ü¹¥¤(€€€€€€€É•ÑÕÉ¸É•¹‘•É}É•Í½±Ù•‘}…¹Ù…Ì¡Í•±˜°É•Í½±Ù•°½±½É}Í¡•µ”õ½±½É}Í¡•µ”¤((€€€‘•˜É•¹‘•É}¡Ñµ° (€€€€€€€Í•±˜°(€€€€€€€Ù¥•Ý}¥èÍÑÈð9½¹”€ô9½¹”°(€€€€€€€€¨°(€€€€€€€½±½É}Í¡•µ”èÍÑÈ€ô€‰…ÕÑ¼ˆ°(€€€€€€€ÍÑ…¹‘…±½¹”è‰½½°€ôQÉÕ”°(€€€€€€€É•¹‘•É•ÈèÍÑÈ€ô€‰Ý•‰½µÁ½¹•¹Ðˆ°(€€€€€€€‰É½ÝÍ•Èè‰½½°€ôQÉÕ”°(€€€€€€€‘å¹…µ¥}Ù…É¥…¹ÐèÍÑÈ€ô€‰‘¥…É…´ˆ°(€€€€¤€´øÍÑÈè(€€€€€€€€ˆˆ‰I•¹‘•È„Ù¥•ÜÑ¼…¸!Q50™¥ÕÉ”½È„™Õ±°ÍÑ…¹‘…±½¹”!Q50Á…”¸((€€€€€€€É•¹‘•É•É€Í•±•ÑÌÝ•‰½µÁ½¹•¹Ñ€€¡‘•™…Õ±Ð¤°ÍÙ€½È…¹Ù…Í€¸(€€€€€€€€ˆˆˆ(€€€€€€€™É½´¡Ñµ°¥µÁ½ÉÐ•Í…Á”…Ì•Í…Á•}¡Ñµ°((€€€€€€€™É½´€¹…¹Ù…Í}É•¹‘•È¥µÁ½ÉÐÉ•¹‘•É}É•Í½±Ù•‘}…¹Ù…Ì(€€€€€€€™É½´€¹É•¹‘•È¥µÁ½ÉÐÉ•¹‘•É}¡Ñµ±}Á…”°É•¹‘•É}Ù¥•Ý}ÍÙœ(€€€€€€€™É½´€¹Ý•‰½µÁ½¹•¹Ð¥µÁ½ÉÐÉ•¹‘•É}É•Í½±Ù•‘}Ý•‰½µÁ½¹•¹Ð((€€€€€€€Ù¥•Ü€ôÍ•±˜¹•Ñ}Ù¥•Ü¡Ù¥•Ý}¥¤(€€€€€€€É•Í½±Ù•€ôÍ•±˜¹•Ù…±Õ…Ñ•}Ù¥•Ü¡Ù¥•Ü¹¥¤(€€€€€€€¥˜É•¹‘•É•È€ôô€‰ÍÙœˆè(€€€€€€€€€€€‰½‘ä€ôÉ•¹‘•É}Ù¥•Ý}ÍÙœ¡Í•±˜°Ù¥•Ü¹¥°½±½É}Í¡•µ”õ½±½É}Í¡•µ”¤(€€€€€€€•±¥˜É•¹‘•É•È€ôô€‰…¹Ù…Ìˆè(€€€€€€€€€€€‰½‘ä€ôÉ•¹‘•É}É•Í½±Ù•‘}…¹Ù…Ì¡Í•±˜°É•Í½±Ù•°½±½É}Í¡•µ”õ½±½É}Í¡•µ”¤(€€€€€€€•±¥˜É•¹‘•É•È€ôô€‰Ý•‰½µÁ½¹•¹Ðˆè(€€€€€€€€€€€‰½‘ä€ôÉ•¹‘•É}É•Í½±Ù•‘}Ý•‰½µÁ½¹•¹Ð (€€€€€€€€€€€€€€€Í•±˜°(€€€€€€€€€€€€€€€É•Í½±Ù•°(€€€€€€€€€€€€€€€½±½É}Í¡•µ”õ½±½É}Í¡•µ”°(€€€€€€€€€€€€€€€‰É½ÝÍ•Èõ‰É½ÝÍ•È°(€€€€€€€€€€€€€€€‘å¹…µ¥}Ù…É¥…¹Ðõ‘å¹…µ¥}Ù…É¥…¹Ð°(€€€€€€€€€€€€¤(€€€€€€€•±Í”è(€€€€€€€€€€€É…¥Í”Y¥•ÝÉÉ½È (€€€€€€€€€€€€€€€˜‰Õ¹­¹½Ý¸É•¹‘•É•È€íÉ•¹‘•É•Éôœ¸¡½½Í”Ý•‰½µÁ½¹•¹Ð°ÍÙœ½È…¹Ù…Ì¸ˆ(€€€€€€€€€€€€¤(€€€€€€€Ñ¥Ñ±”€ôÉ•Í½±Ù•¹Ñ¥Ñ±”½ÈÙ¥•Ü¹¥(€€€€€€€¥˜ÍÑ…¹‘…±½¹”è(€€€€€€€€€€€É•ÑÕÉ¸É•¹‘•É}¡Ñµ±}Á…”¡‰½‘ä°Ñ¥Ñ±”¤(€€€€€€€Ñ¥Ñ±•}…ÑÑÈ€ô•Í…Á•}¡Ñµ°¡Ñ¥Ñ±”°ÅÕ½Ñ”õQÉÕ”¤(€€€€€€€É•ÑÕÉ¸€ (€€€€€€€€€€€˜œñ™¥ÕÉ”±…ÍÌô‰Áå±¥­•ŒÐˆÉ½±”ô‰É½ÕÀˆ…É¥„µ±…‰•°ô‰íÑ¥Ñ±•}…ÑÑÉôˆ€œ(€€€€€€€€€€€˜‘…Ñ„µÉ•¹‘•É•Èô‰íÉ•¹‘•É•ÉôˆÍÑå±”ô‰µ…É¥¸èÅÉ•´€Àíµ…àµÝ¥‘Ñ èÄÀÀ”ˆùq¸œ(€€€€€€€€€€€˜‰í‰½‘åõq¸ð½™¥ÕÉ”øˆ(€€€€€€€€¤(()‘•˜½±±•Ñ}Í½ÕÉ•}™¥±•Ì¡É½½ÐèA…Ñ ¤€´ø±¥ÍÑmA…Ñ¡tè(€€€€ˆˆ‰I•ÑÕÉ¸…±°1¥­•ÐÍ½ÕÉ”™¥±•ÌÕ¹‘•È„‘¥É•Ñ½Éä°Í½ÉÑ•¸ˆˆˆ(€€€Í­¥Á}‘¥ÉÌ€ôìˆ¹¥Ðˆ°€‰¹½‘•}µ½‘Õ±•Ìˆ°€‰‘¥ÍÐˆ°€‰‰Õ¥±ˆ°€ˆ¹Ù•¹Øˆ°€‰Ù•¹Øˆ°€‰}}Áå…¡•}|‰ô(€€€™¥±•Ìè±¥ÍÑmA…Ñ¡t€ômt(€€€™½ÈÁ…Ñ ¥¸Í½ÉÑ•¡É½½Ð¹É±½ˆ ˆ¨ˆ¤¤è(€€€€€€€¥˜¹½ÐÁ…Ñ ¹¥Í}™¥±” ¤è(€€€€€€€€€€€½¹Ñ¥¹Õ”(€€€€€€€¥˜Á…Ñ ¹ÍÕ™™¥à¹½Ð¥¸€ ˆ¹ŒÐˆ°€ˆ¹±¥­•ŒÐˆ¤è(€€€€€€€€€€€½¹Ñ¥¹Õ”(€€€€€€€¥˜…¹ä¡Á…ÉÐ¥¸Í­¥Á}‘¥ÉÌ½ÈÁ…ÉÐ¹ÍÑ…ÉÑÍÝ¥Ñ  ˆ¸ˆ¤™½ÈÁ…ÉÐ¥¸Á…Ñ ¹É•±…Ñ¥Ù•}Ñ¼¡É½½Ð¤¹Á…ÉÑÌ¤è(€€€€€€€€€€€½¹Ñ¥¹Õ”(€€€€€€€™¥±•Ì¹…ÁÁ•¹¡Á…Ñ ¤(€€€É•ÑÕÉ¸™¥±•Ì(((ŒAÕ‰±¥Œ¡•±Á•ÉÌ€´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´´()‘•˜½µÁ¥±•}Í½ÕÉ”¡Í½ÕÉ”èÍÑÈ°¹…µ”èÍÑÈð9½¹”€ô9½¹”¤€´ø1¥­•ÑAÉ½©•Ðè(€€€É•ÑÕÉ¸1¥­•ÑAÉ½©•Ð¹™É½µ}Í½ÕÉ”¡Í½ÕÉ”°¹…µ”¤(()}}…±±}|€ôl(€€€€‰±•µ•¹Ðˆ°(€€€€‰1¥­•ÑAÉ½©•Ðˆ°(€€€€‰I•±…Ñ¥½¹Í¡¥Àˆ°(€€€€‰MÁ•¥™¥…Ñ¥½¸ˆ°(€€€€‰½µÁ¥±•}Í½ÕÉ”ˆ°(€€€€‰½µÁ¥±•}Á…ÉÍ•ˆ°(€€€€‰½±±•Ñ}Í½ÕÉ•}™¥±•Ìˆ°)t((Œ-••À¥µÁ½ÉÑÌÕÍ•¥¸ÑåÁ”¡•­¥¹œ€¼É”µ•áÁ½ÉÑ•¡•±Á•ÉÌ…±¥Ù”¸)|€ô€¡A…ÉÍ•ÉÉ½È°MÑå±•IÕ±”¤(
+    return out
+
+
+def _merge_specification(parsed_list: list[ParsedSource]) -> Specification:
+    spec = Specification()
+    for parsed in parsed_list:
+        for kind in parsed.element_kinds:
+            spec.element_kinds[kind.name] = kind
+        for kind in parsed.relationship_kinds:
+            spec.relationship_kinds[kind.name] = kind
+        for tag in parsed.tags:
+            spec.tags[tag.name] = tag
+        spec.colors.update(parsed.colors)
+    return spec
+
+
+def _build_elements(
+    decl: ElementDecl,
+    parent: str | None,
+    spec: Specification,
+    elements: dict[str, Element],
+    pending: list[tuple[RelationDecl, list[str | None], str | None]],
+    source: str | None,
+) -> None:
+    fqn = decl.name if parent is None else f"{parent}.{decl.name}"
+    if fqn in elements:
+        raise ModelError(f"duplicate element '{fqn}'")
+    kind_decl = spec.element_kinds.get(decl.kind)
+    if kind_decl is None:
+        raise ModelError(f"element '{fqn}' uses unknown kind '{decl.kind}'")
+    style = dict(kind_decl.style)
+    style.update(decl.style)
+    tags = _dedupe([*kind_decl.tags, *decl.tags])
+    element = Element(
+        id=fqn,
+        name=decl.name,
+        kind=decl.kind,
+        title=decl.title if decl.title is not None else (kind_decl.title or decl.name),
+        summary=decl.summary,
+        description=decl.description if decl.description is not None else kind_decl.description,
+        technology=decl.technology if decl.technology is not None else kind_decl.technology,
+        tags=tags,
+        style=style,
+        parent=parent,
+    )
+    elements[fqn] = element
+    if parent is not None:
+        elements[parent].children.append(fqn)
+    chain = _scope_chain(fqn, elements)
+    for rel in decl.relations:
+        pending.append((rel, chain, fqn))
+    for child in decl.children:
+        _build_elements(child, fqn, spec, elements, pending, source)
+
+
+def compile_parsed(parsed_list: list[ParsedSource]) -> "LikeC4Project":
+    spec = _merge_specification(parsed_list)
+    elements: dict[str, Element] = {}
+    pending: list[tuple[RelationDecl, list[str | None], str | None]] = []
+    for parsed in parsed_list:
+        for decl in parsed.elements:
+            _build_elements(decl, None, spec, elements, pending, None)
+        for rel in parsed.root_relations:
+            pending.append((rel, [None], None))
+
+    relationships: list[Relationship] = []
+    for index, (rel, chain, enclosing) in enumerate(pending):
+        if rel.source is None:
+            if enclosing is None:
+                raise ModelError("relationship at model level needs a source element")
+            source = enclosing
+        else:
+            source = _resolve_ref(rel.source, chain, elements, enclosing)
+        target = _resolve_ref(rel.target, chain, elements, enclosing)
+        kind_decl = None
+        if rel.kind is not None:
+            kind_decl = spec.relationship_kinds.get(rel.kind)
+            if kind_decl is None:
+                raise ModelError(f"unknown relationship kind '{rel.kind}'")
+        style = dict(kind_decl.style) if kind_decl else {}
+        style.update(rel.style)
+        tags = _dedupe(
+            [*(kind_decl.tags if kind_decl else []), *rel.tags]
+        )
+        title = rel.title
+        if title is None and kind_decl is not None:
+            title = kind_decl.title
+        description = rel.description
+        if description is None and kind_decl is not None:
+            description = kind_decl.description
+        technology = rel.technology
+        if technology is None and kind_decl is not None:
+            technology = kind_decl.technology
+        relationships.append(
+            Relationship(
+                id=f"rel-{index + 1}",
+                source=source,
+                target=target,
+                kind=rel.kind,
+                title=title,
+                description=description,
+                technology=technology,
+                tags=tags,
+                style=style,
+                bidirectional=rel.bidirectional,
+            )
+        )
+
+    # Merge views, synthesize a default index view when none is defined.
+    views: dict[str, ViewDecl] = {}
+    for parsed in parsed_list:
+        for view in parsed.views:
+            if view.id in views:
+                raise ModelError(f"duplicate view id '{view.id}'")
+            views[view.id] = view
+    if not views:
+        views["index"] = ViewDecl(
+            id="index",
+            named=True,
+            predicates=[],
+        )
+        from .parser import Predicate, Selector
+
+        views["index"].predicates.append(
+            Predicate(op="include", element=Selector("pattern", parts=("*",)))
+        )
+
+    return LikeC4Project(
+        specification=spec,
+        elements=elements,
+        relationships=relationships,
+        views=views,
+    )
+
+
+@dataclass
+class LikeC4Project:
+    specification: Specification
+    elements: dict[str, Element]
+    relationships: list[Relationship]
+    views: dict[str, ViewDecl]
+
+    # -- constructors -------------------------------------------------------
+
+    @classmethod
+    def from_source(cls, source: str, name: str | None = None) -> "LikeC4Project":
+        """Compile one LikeC4 source string."""
+        return compile_parsed([parse_source(source, name)])
+
+    @classmethod
+    def from_sources(cls, sources: dict[str, str]) -> "LikeC4Project":
+        """Compile several LikeC4 sources, merged into one model."""
+        return compile_parsed(
+            [parse_source(text, fame) for name, text in sources.items()]
+        )
+
+    @classmethod
+    def from_files(cls, paths: Iterable[str | Path]) -> "LikeC4Project":
+        """Compile the given `.c4` / `.likec4` files."""
+        sources: dict[str, str] = {}
+        for raw in paths:
+            path = Path(raw)
+            if path.is_dir():
+                for child in collect_source_files(path):
+                    sources[str(child)] = child.read_text(encoding="utf-8")
+            else:
+                if not path.is_file():
+                    raise ModelError(f"source file not found: {path}")
+                sources[str(path)] = path.read_text(encoding="utf-8")
+        if not sources:
+            raise ModelError("no LikeC4 source files found")
+        return cls.from_sources(sources)
+
+    @classmethod
+    def from_dir(cls, path: str | Path) -> "LikeC4Project":
+        """Compile every `.c4` / `.likec4` file found under a directory."""
+        return cls.from_files([Path(path)])
+
+    # -- queries ------------------------------------------------------------
+
+    @property
+    def view_ids(self) -> list[str]:
+        return list(self.views)
+
+    @property
+    def default_view_id(self) -> str:
+        if "index" in self.views:
+            return "index"
+        if self.views:
+            return next(iter(self.views))
+        raise ViewError("the project has no views")
+
+    def get_view(self, view_id: str | None = None) -> ViewDecl:
+        if view_id is None:
+            view_id = self.default_view_id
+        if view_id not in self.views:
+            raise ViewError(
+                f"unknown view '{view_id}'. Available views: {', '.join(self.views) or '(none)'}"
+            )
+        return self.views[view_id]
+
+    def evaluate_view(self, view_id: str | None = None):
+        """Evaluate a view and return a :class:`~pylikec4.views.ResolvedView`."""
+        from .views import evaluate_view
+
+        view = self.get_view(view_id)
+        return evaluate_view(self, view)
+
+    # -- rendering ----------------------------------------------------------
+
+    def render_svg(
+        self,
+        view_id: str | None = None,
+        *,
+        color_scheme: str = "auto",
+    ) -> str:
+        """Render a view to an SVG string."""
+        from .render import render_view_svg
+
+        return render_view_svg(self, view_id, color_scheme=color_scheme)
+
+    def render_webcomponent(
+        self,
+        view_id: str | None = None,
+        *,
+        color_scheme: str = "auto",
+        browser: bool = True,
+        dynamic_variant: str = "diagram",
+    ) -> str:
+        """Render a view as a self-contained interactive web component."""
+        from .webcomponent import render_resolved_webcomponent
+
+        view = self.get_view(view_id)
+        resolved = self.evaluate_view(view.id)
+        return render_resolved_webcomponent(
+            self,
+            resolved,
+            color_scheme=color_scheme,
+            browser=browser,
+            dynamic_variant=dynamic_variant,
+        )
+
+    def render_canvas(
+        self,
+        view_id: str | None = None,
+        *,
+        color_scheme: str = "auto",
+    ) -> str:
+        """Render a view with HTML5 canvas and CSS clip-path hotspots."""
+        from .canvas_render import render_resolved_canvas
+
+        view = self.get_view(view_id)
+        resolved = self.evaluate_view(view.id)
+        return render_resolved_canvas(self, resolved, color_scheme=color_scheme)
+
+    def render_html(
+        self,
+        view_id: str | None = None,
+        *,
+        color_scheme: str = "auto",
+        standalone: bool = True,
+        renderer: str = "webcomponent",
+        browser: bool = True,
+        dynamic_variant: str = "diagram",
+    ) -> str:
+        """Render a view to an HTML figure or a full standalone HTML page.
+
+        ``renderer`` selects ``webcomponent`` (default), ``svg`` or ``canvas``.
+        """
+        from html import escape as escape_html
+
+        from .canvas_render import render_resolved_canvas
+        from .render import render_html_page, render_view_svg
+        from .webcomponent import render_resolved_webcomponent
+
+        view = self.get_view(view_id)
+        resolved = self.evaluate_view(view.id)
+        if renderer == "svg":
+            body = render_view_svg(self, view.id, color_scheme=color_scheme)
+        elif renderer == "canvas":
+            body = render_resolved_canvas(self, resolved, color_scheme=color_scheme)
+        elif renderer == "webcomponent":
+            body = render_resolved_webcomponent(
+                self,
+                resolved,
+                color_scheme=color_scheme,
+                browser=browser,
+                dynamic_variant=dynamic_variant,
+            )
+        else:
+            raise ViewError(
+                f"unknown renderer '{renderer}'. Choose webcomponent, svg or canvas."
+            )
+        title = resolved.title or view.id
+        if standalone:
+            return render_html_page(body, title)
+        title_attr = escape_html(title, quote=True)
+        return (
+            f'<figure class="pylikec4" role="group" aria-label="{title_attr}" '
+            f'data-renderer="{renderer}" style="margin:1rem 0;max-width:100%">\n'
+            f"{body}\n</figure>"
+        )
+
+
+def collect_source_files(root: Path) -> list[Path]:
+    """Return all LikeC4 source files under a directory, sorted."""
+    skip_dirs = {".git", "node_modules", "dist", "build", ".venv", "venv", "__pycache__"}
+    files: list[Path] = []
+    for path in sorted(root.rglob("*")):
+        if not path.is_file():
+            continue
+        if path.suffix not in (".c4", ".likec4"):
+            continue
+        if any(part in skip_dirs or part.startswith(".") for part in path.relative_to(root).parts):
+            continue
+        files.append(path)
+    return files
+
+
+# Public helpers ------------------------------------------------------------
+
+def compile_source(source: str, name: str | None = None) -> LikeC4Project:
+    return LikeC4Project.from_source(source, name)
+
+
+__all__ = [
+    "Element",
+    "LikeC4Project",
+    "Relationship",
+    "Specification",
+    "compile_source",
+    "compile_parsed",
+    "collect_source_files",
+]
+
+# Keep imports used in type checking / re-exported helpers alive.
+_ = (ParseError, StyleRule)
