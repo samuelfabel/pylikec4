@@ -31,15 +31,51 @@ def _setup(tmp_path: Path) -> LikeC4Plugin:
     return plugin
 
 
-def test_plugin_renders_view_block_as_inline_svg(tmp_path):
+def test_plugin_renders_view_block_as_webcomponent_by_default(tmp_path):
     plugin = _setup(tmp_path)
     page = _Page("index.md")
     markdown = "# Docs\n\n```likec4-view\nindex\n```\n"
     result = plugin.on_page_markdown(markdown, page)
     assert '<figure class="pylikec4"' in result
-    assert "<svg" in result
+    assert 'data-renderer="webcomponent"' in result
+    assert "<pylikec4-view" in result
+    assert "customElements.define('pylikec4-view'" in result
     assert "Our SaaS" in result
     assert "```likec4-view" not in result
+
+
+def test_plugin_svg_and_canvas_renderer_options(tmp_path):
+    plugin = _setup(tmp_path)
+    page = _Page("index.md")
+    svg_result = plugin.on_page_markdown(
+        "```likec4-view renderer=svg\nindex\n```", page
+    )
+    assert 'data-renderer="svg"' in svg_result
+    assert "<svg" in svg_result
+    assert "Our SaaS" in svg_result
+
+    canvas_result = plugin.on_page_markdown(
+        "```likec4-view renderer=canvas\nindex\n```", page
+    )
+    assert 'data-renderer="canvas"' in canvas_result
+    assert "<canvas" in canvas_result
+    assert "clip-path:" in canvas_result
+
+
+def test_plugin_renderer_config_default(tmp_path):
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "model.c4").write_text(
+        "specification { element system } model { s = system 'Config System' } views { view index { include * } }",
+        encoding="utf-8",
+    )
+    plugin = LikeC4Plugin()
+    plugin.config = {"color_scheme": "auto", "renderer": "svg"}
+    plugin.on_config({"docs_dir": str(docs)})
+    result = plugin.on_page_markdown("```likec4-view\nindex\n```", _Page("index.md"))
+    assert 'data-renderer="svg"' in result
+    assert "<svg" in result
+    assert "Config System" in result
 
 
 def test_plugin_passes_options_and_project_discovery(tmp_path):
@@ -113,7 +149,8 @@ def test_plugin_warns_for_sequence_variant(tmp_path, caplog):
             "```likec4-view dynamic-variant=sequence\nindex\n```",
             _Page("index.md"),
         )
-    assert "<svg" in result
+    assert "<pylikec4-view" in result
+    assert 'dynamic-variant="sequence"' in result
     assert "sequence" in caplog.text
 
 

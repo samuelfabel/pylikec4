@@ -1,4 +1,4 @@
-"""MkDocs plugin that renders LikeC4 views as inline SVG, without Node.js."""
+"""MkDocs plugin that renders LikeC4 views as web components, SVG or canvas, without Node.js."""
 
 from __future__ import annotations
 
@@ -125,6 +125,7 @@ class _LikeC4PluginBase:
         page_path = self.docs_dir / page.file.src_path
         config = getattr(self, "config", None) or {}
         default_scheme = config.get("color_scheme", "auto")
+        default_renderer = config.get("renderer", "webcomponent")
 
         def replacer(match: re.Match) -> str:
             indent, options_text, view_id = (
@@ -136,6 +137,7 @@ class _LikeC4PluginBase:
                 options_text.strip(),
                 view_id.strip(),
                 default_color_scheme=default_scheme,
+                default_renderer=default_renderer,
             )
             if opts.project is None:
                 opts.project = self._find_nearest_project(page_path)
@@ -147,8 +149,18 @@ class _LikeC4PluginBase:
                         "pylikec4: dynamic-variant=sequence is not supported; rendering the diagram instead"
                     )
                 project = self._compile(self._project_dir(opts.project))
-                svg = project.render_svg(opts.view_id, color_scheme=opts.color_scheme)
-                return indent + LikeC4Parser.to_html(opts, svg)
+                if opts.renderer == "svg":
+                    body = project.render_svg(opts.view_id, color_scheme=opts.color_scheme)
+                elif opts.renderer == "canvas":
+                    body = project.render_canvas(opts.view_id, color_scheme=opts.color_scheme)
+                else:
+                    body = project.render_webcomponent(
+                        opts.view_id,
+                        color_scheme=opts.color_scheme,
+                        browser=opts.browser == "true",
+                        dynamic_variant=opts.dynamic_variant,
+                    )
+                return indent + LikeC4Parser.to_html(opts, body)
             except Exception as exc:  # keep the source block and keep building
                 log.warning(
                     "pylikec4: could not render view '%s': %s", opts.view_id, exc
@@ -170,6 +182,12 @@ if _MKDOCS_AVAILABLE:
             (
                 "color_scheme",
                 config_options.Choice(["auto", "light", "dark"], default="auto"),
+            ),
+            (
+                "renderer",
+                config_options.Choice(
+                    ["webcomponent", "svg", "canvas"], default="webcomponent"
+                ),
             ),
         )
 

@@ -10,6 +10,7 @@ def test_view_options_defaults():
     assert opts.dynamic_variant == "diagram"
     assert opts.project is None
     assert opts.color_scheme == "auto"
+    assert opts.renderer == "webcomponent"
 
 
 def test_pattern_matches_basic_and_indented_blocks():
@@ -38,20 +39,26 @@ def test_pattern_ignores_other_and_malformed_blocks():
 
 def test_parse_options():
     opts = LikeC4Parser.parse_options(
-        "browser=false dynamic-variant=sequence project=proj1 color-scheme=dark",
+        "browser=false dynamic-variant=sequence project=proj1 color-scheme=dark renderer=svg",
         "view",
     )
     assert opts.browser == "false"
     assert opts.dynamic_variant == "sequence"
     assert opts.project == "proj1"
     assert opts.color_scheme == "dark"
+    assert opts.renderer == "svg"
 
-    opts = LikeC4Parser.parse_options("browser=invalid color-scheme=neon", "v", default_color_scheme="light")
+    opts = LikeC4Parser.parse_options("browser=invalid color-scheme=neon renderer=nope", "v", default_color_scheme="light")
     assert opts.browser == "true"
     assert opts.color_scheme == "light"
+    assert opts.renderer == "webcomponent"
 
-    opts = LikeC4Parser.parse_options("color-scheme=auto", "v", default_color_scheme="dark")
+    opts = LikeC4Parser.parse_options("color-scheme=auto renderer=canvas", "v", default_color_scheme="dark")
     assert opts.color_scheme == "auto"
+    assert opts.renderer == "canvas"
+
+    opts = LikeC4Parser.parse_options("", "v", default_renderer="svg")
+    assert opts.renderer == "svg"
 
 
 def test_is_valid_identifier():
@@ -69,4 +76,5 @@ def test_to_html_wraps_svg_and_escapes_attributes():
     assert 'data-view-id="a&quot;b"' in html
     assert 'data-project="proj"' in html
     assert 'data-color-scheme="dark"' in html
+    assert 'data-renderer="webcomponent"' in html
     assert "<svg></svg>" in html

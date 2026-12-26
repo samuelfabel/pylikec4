@@ -277,7 +277,7 @@ class LikeC4Project:
     def from_sources(cls, sources: dict[str, str]) -> "LikeC4Project":
         """Compile several LikeC4 sources, merged into one model."""
         return compile_parsed(
-            [parse_source(text, fame) for name, text in sources.items()]
+            [parse_source(text, name) for name, text in sources.items()]
         )
 
     @classmethod

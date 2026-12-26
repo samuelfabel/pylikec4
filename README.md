@@ -1,11 +1,16 @@
 # pylikec4
 
-`pylikec4` compiles [LikeC4](https://likec4.dev/) models and renders their views as SVG with **pure Python**.
+`pylikec4` compiles [LikeC4](https://likec4.dev/) models and renders their views with **pure Python**.
 It does not need Node.js, `npx`, the `likec4` CLI or Graphviz.
-
 It is a Python alternative to the build step of [mkdocs-likec4](https://github.com/doubleSlashde/mkdocs-likec4):
-same `likec4-view` blocks in Markdown, same options, but the diagram is rendered to inline SVG
-instead of running `npx likec4 codegen webcomponent`.
+same `likec4-view` blocks in Markdown, same options, but the diagram is rendered to a self-contained
+web component by default instead of running `npx likec4 codegen webcomponent`.
+
+Three renderers are available:
+
+- `webcomponent` (default): an interactive `<pylikec4-view>` custom element with pan, zoom and a views browser.
+- `svg`: static SVG output.
+- `canvas`: an experimental HTML5 canvas renderer with CSS `clip-path` hotspots.
 
 ## Install
 
@@ -20,10 +25,10 @@ No runtime dependencies. Python 3.10+.
 ## Python API
 
 ```python
-from pylikec4 import LikeC4Project, compile, render_svg
+from pylikec4 import LikeC4Project, compile, render_canvas, render_svg, render_webcomponent
 
-# from one source string
-svg = render_svg("""
+# from one source string: web component is the default output
+source = """
 specification {
   element actor
   element system
@@ -43,7 +48,12 @@ views {
     include *
   }
 }
-""")
+"""
+web = render_webcomponent(source)
+
+# static SVG and experimental canvas are also available
+svg = render_svg(source)
+canvas = render_canvas(source)
 
 # from files or a directory
 project = LikeC4Project.from_dir("examples/tutorial")
@@ -51,9 +61,19 @@ project.view_ids                    # ['index', 'saas']
 project.elements                    # ordered dict of FQN -> Element
 project.relationships               # list of Relationship
 view = project.evaluate_view("saas")  # ResolvedView (elements, edges, styles)
+web = project.render_webcomponent("saas", color_scheme="auto", browser=True)  # default
 svg = project.render_svg("saas", color_scheme="auto")  # auto | light | dark
-html = project.render_html("saas", standalone=False)  # <figure> with the SVG
+canvas = project.render_canvas("saas", color_scheme="auto")
+html = project.render_html("saas", standalone=False)  # <figure> with the web component
+html_svg = project.render_html("saas", standalone=False, renderer="svg")
+html_canvas = project.render_html("saas", standalone=False, renderer="canvas")
 ```
+
+The web component accepts the same attributes as the LikeC4 web component: `view-id`,
+`browser` (`true`/`false`), `dynamic-variant` (`diagram`/`sequence`) and `color-scheme`
+(`auto`/`light`/`dark`). It includes its own inline script and styles, so the snippet works on any
+HTML page. Pan with drag, zoom with the mouse wheel or the toolbar buttons, and switch views from
+the Views button when `browser="true"`.
 
 `LikeC4Project.from_source()`, `from_sources({name: text})`, `from_files([...])` and `from_dir(path)`
 all compile to the same model. Multiple `.c4` / `.likec4` files are merged.
@@ -63,11 +83,16 @@ all compile to the same model. Multiple `.c4` / `.likec4` files are merged.
 ```sh
 pylikec4 views examples/tutorial
 pylikec4 validate examples/tutorial
+pylikec4 render examples/tutorial --view saas -o saas.html                       # web component
 pylikec4 render examples/tutorial --view saas --format svg -o saas.svg
-pylikec4 render examples/tutorial --format html --scheme dark -o index.html
+pylikec4 render examples/tutorial --view saas --format canvas -o saas-canvas.html
+pylikec4 render examples/tutorial --format html --scheme dark -o index.html   # standalone page
+pylikec4 render examples/tutorial --format html --renderer svg -o index-svg.html
 ```
 
-`render` without `--view` uses the `index` view (or the first view).
+`render` without `--view` uses the `index` view (or the first view). The default format is
+`webcomponent`. Use `--format svg` for static SVG, `--format canvas` for the canvas renderer, or
+`--format html` for a full page (`--renderer webcomponent|svg|canvas` picks the page backend).
 
 ## MkDocs plugin
 
@@ -77,7 +102,8 @@ Enable the plugin in `mkdocs.yml`:
 plugins:
   - search
   - likec4:
-      color_scheme: auto  # auto | light | dark
+      color_scheme: auto      # auto | light | dark
+      renderer: webcomponent  # webcomponent | svg | canvas
 ```
 
 Then embed a view in any Markdown page:
@@ -91,7 +117,7 @@ index
 Options on the fence line are the same as mkdocs-likec4:
 
 ````markdown
-```likec4-view project=myproject color-scheme=dark browser=false dynamic-variant=diagram
+```likec4-view project=myproject color-scheme=dark browser=false dynamic-variant=diagram renderer=webcomponent
 saas
 ```
 ````
@@ -99,7 +125,9 @@ saas
 - `project=NAME` selects the LikeC4 project. The plugin discovers `likec4.config.json` files
   (`{"name": "..."}`) under `docs_dir` and, without the option, uses the nearest project for the page.
 - `color-scheme=auto` renders light and dark palettes with a `prefers-color-scheme` media query.
-- `browser` is accepted for compatibility. The SVG is static, so pan/zoom/browser overlays are not included.
+- `renderer=webcomponent|svg|canvas` overrides the plugin `renderer` option for one block.
+- `browser=false` hides the views browser in the web component. The SVG and canvas renderers are
+  static, so they ignore `browser`.
 - `dynamic-variant=sequence` logs a warning and renders the diagram (`dynamic view` is not supported).
 
 The plugin compiles the `.c4` / `.likec4` files of the project directory, caches them between
@@ -146,10 +174,17 @@ Not supported yet:
 
 ## Layout and rendering notes
 
-Standalone SVGs are generated deterministically: nodes are placed in layers from the relation
+All renderers share the same deterministic layout: nodes are placed in layers from the relation
 directions, containers wrap their visible children, and edges are cubic curves with labels.
-Colors are defined in an embedded `<style>` block, so `color-scheme=auto` switches with the page
-theme when the SVG is inline in HTML. Text values are escaped for XML.
+
+- SVG: colors are defined in an embedded `<style>` block, so `color-scheme=auto` switches with the
+  page theme when the SVG is inline in HTML. Text values are escaped for XML.
+- Web component: the SVG of each view is embedded in the custom element, inside a shadow root.
+  The toolbar adds zoom in, zoom out, reset, and the views browser. The element follows the page
+  color scheme unless `color-scheme` is set.
+- Canvas: nodes, containers, edges and labels are drawn with the HTML5 2D canvas API. Invisible
+  focusable hotspots sit over each leaf node using CSS `clip-path` to match its shape, so hover,
+  focus and tooltips still work. The scene data and draw script are inline.
 
 ## Development
 
