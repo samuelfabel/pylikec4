@@ -21,6 +21,7 @@ class ViewOptions:
     dynamic_variant: str = "diagram"
     project: str | None = None
     color_scheme: str = "auto"
+    renderer: str = "webcomponent"
 
 
 class LikeC4Parser:
@@ -33,6 +34,7 @@ class LikeC4Parser:
     OPT_VARIANT = re.compile(r"\bdynamic-variant=(diagram|sequence)\b")
     OPT_PROJECT = re.compile(r"\bproject=([^\s]+)\b")
     OPT_COLOR_SCHEME = re.compile(r"\bcolor-scheme=(auto|light|dark)\b")
+    OPT_RENDERER = re.compile(r"\brenderer=(webcomponent|svg|canvas)\b")
 
     @classmethod
     def is_valid_identifier(cls, value: str) -> bool:
@@ -45,9 +47,14 @@ class LikeC4Parser:
         options_text: str,
         view_id: str,
         default_color_scheme: str = "auto",
+        default_renderer: str = "webcomponent",
     ) -> ViewOptions:
         """Parse options from the opening fence line of a likec4-view block."""
-        opts = ViewOptions(view_id=view_id, color_scheme=default_color_scheme)
+        opts = ViewOptions(
+            view_id=view_id,
+            color_scheme=default_color_scheme,
+            renderer=default_renderer,
+        )
         if m := cls.OPT_BROWSER.search(options_text):
             opts.browser = m.group(1)
         if m := cls.OPT_VARIANT.search(options_text):
@@ -56,6 +63,8 @@ class LikeC4Parser:
             opts.project = m.group(1)
         if m := cls.OPT_COLOR_SCHEME.search(options_text):
             opts.color_scheme = m.group(1)
+        if m := cls.OPT_RENDERER.search(options_text):
+            opts.renderer = m.group(1)
         return opts
 
     @classmethod
@@ -72,6 +81,7 @@ class LikeC4Parser:
             f'aria-label="{escape(opts.view_id, quote=True)}"',
             f'data-view-id="{escape(opts.view_id, quote=True)}"',
             f'data-color-scheme="{escape(opts.color_scheme, quote=True)}"',
+            f'data-renderer="{escape(opts.renderer, quote=True)}"',
         ]
         if opts.project and cls.is_valid_identifier(opts.project):
             attrs.append(f'data-project="{escape(opts.project, quote=True)}"')
