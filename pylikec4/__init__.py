@@ -1,0 +1,64 @@
+"""pylikec4: compile LikeC4 models and render diagrams with pure Python.
+
+No Node.js and no LikeC4 CLI are needed.
+"""
+
+from __future__ import annotations
+
+from .errors import LikeC4Error, ModelError, ParseError, ViewError
+from .model import (
+    Element,
+    LikeC4Project,
+    Relationship,
+    Specification,
+    collect_source_files,
+    compile_parsed,
+    compile_source,
+)
+from .parser import parse_source
+from .render import (
+    render_html_figure,
+    render_html_page,
+    render_resolved_view,
+    render_view_svg,
+)
+from .views import ResolvedEdge, ResolvedView, evaluate_view
+
+__version__ = "0.1.0"
+
+
+def compile(source: str, name: str | None = None) -> LikeC4Project:
+    """Compile a LikeC4 source string into a project."""
+    return LikeC4Project.from_source(source, name)
+
+
+def render_svg(
+    source: str, view_id: str | None = None, *, color_scheme: str = "auto"
+) -> str:
+    """Compile a LikeC4 source string and render one view to SVG."""
+    return compile(source).render_svg(view_id, color_scheme=color_scheme)
+
+
+__all__ = [
+    "Element",
+    "LikeC4Error",
+    "LikeC4Project",
+    "ModelError",
+    "ParseError",
+    "Relationship",
+    "ResolvedEdge",
+    "ResolvedView",
+    "Specification",
+    "ViewError",
+    "collect_source_files",
+    "compile",
+    "compile_parsed",
+    "compile_source",
+    "evaluate_view",
+    "parse_source",
+    "render_html_figure",
+    "render_html_page",
+    "render_resolved_view",
+    "render_svg",
+    "render_view_svg",
+]

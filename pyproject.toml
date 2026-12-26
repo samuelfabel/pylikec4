@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pylikec4"
+version = "0.1.0"
+description = "Pure-Python LikeC4 compiler and diagrams (no Node.js required)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [{ name = "pylikec4 contributors" }]
+dependencies = []
+
+[project.optional-dependencies]
+mkdocs = ["mkdocs>=1.6"]
+
+[project.scripts]
+pylikec4 = "pylikec4.cli:main"
+
+[project.entry-points."mkdocs.plugins"]
+likec4 = "pylikec4.mkdocs_plugin:LikeC4Plugin"
+
+[tool.setuptools.packages.find]
+include = ["pylikec4*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
