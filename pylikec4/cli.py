@@ -19,15 +19,26 @@ def _load_project(paths: list[str]) -> LikeC4Project:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="pylikec4",
-        description="Pure-Python LikeC4 compiler and SVG renderer. No Node.js needed.",
+        description="Pure-Python LikeC4 compiler and diagram renderer. No Node.js needed.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    render = sub.add_parser("render", help="Render a view to SVG or HTML")
+    render = sub.add_parser("render", help="Render a view to a web component, SVG, canvas or HTML page")
     render.add_argument("paths", nargs="+", help="LikeC4 files or directories")
     render.add_argument("-v", "--view", default=None, help="View id (default: index)")
     render.add_argument(
-        "-f", "--format", choices=("svg", "html"), default="svg", help="Output format"
+        "-f",
+        "--format",
+        choices=("webcomponent", "svg", "canvas", "html"),
+        default="webcomponent",
+        help="Output format (default: webcomponent; html is a standalone page)",
+    )
+    render.add_argument(
+        "-r",
+        "--renderer",
+        choices=("webcomponent", "svg", "canvas"),
+        default=None,
+        help="Backend for --format html (default: webcomponent)",
     )
     render.add_argument(
         "-s",
@@ -70,10 +81,17 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "render":
             if args.format == "html":
                 output = project.render_html(
-                    args.view, color_scheme=args.scheme, standalone=True
+                    args.view,
+                    color_scheme=args.scheme,
+                    standalone=True,
+                    renderer=args.renderer or "webcomponent",
                 )
-            else:
+            elif args.format == "svg":
                 output = project.render_svg(args.view, color_scheme=args.scheme)
+            elif args.format == "canvas":
+                output = project.render_canvas(args.view, color_scheme=args.scheme)
+            else:
+                output = project.render_webcomponent(args.view, color_scheme=args.scheme)
             if args.out:
                 Path(args.out).write_text(output, encoding="utf-8")
             else:

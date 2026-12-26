@@ -16,12 +16,14 @@ from .model import (
     compile_source,
 )
 from .parser import parse_source
+from .canvas_render import render_resolved_canvas
 from .render import (
     render_html_figure,
     render_html_page,
     render_resolved_view,
     render_view_svg,
 )
+from .webcomponent import render_resolved_webcomponent
 from .views import ResolvedEdge, ResolvedView, evaluate_view
 
 __version__ = "0.1.0"
@@ -37,6 +39,30 @@ def render_svg(
 ) -> str:
     """Compile a LikeC4 source string and render one view to SVG."""
     return compile(source).render_svg(view_id, color_scheme=color_scheme)
+
+
+def render_webcomponent(
+    source: str,
+    view_id: str | None = None,
+    *,
+    color_scheme: str = "auto",
+    browser: bool = True,
+    dynamic_variant: str = "diagram",
+) -> str:
+    """Compile a LikeC4 source string and render one view as a web component."""
+    return compile(source).render_webcomponent(
+        view_id,
+        color_scheme=color_scheme,
+        browser=browser,
+        dynamic_variant=dynamic_variant,
+    )
+
+
+def render_canvas(
+    source: str, view_id: str | None = None, *, color_scheme: str = "auto"
+) -> str:
+    """Compile a LikeC4 source string and render one view to HTML5 canvas."""
+    return compile(source).render_canvas(view_id, color_scheme=color_scheme)
 
 
 __all__ = [
@@ -56,9 +82,13 @@ __all__ = [
     "compile_source",
     "evaluate_view",
     "parse_source",
+    "render_canvas",
     "render_html_figure",
     "render_html_page",
+    "render_resolved_canvas",
     "render_resolved_view",
+    "render_resolved_webcomponent",
     "render_svg",
     "render_view_svg",
+    "render_webcomponent",
 ]
