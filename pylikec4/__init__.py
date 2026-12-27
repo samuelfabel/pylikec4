@@ -6,6 +6,15 @@ No Node.js and no LikeC4 CLI are needed.
 from __future__ import annotations
 
 from .errors import LikeC4Error, ModelError, ParseError, ViewError
+from .lint import (
+    LintViolation,
+    architecture_lint,
+    check_architecture,
+    lint,
+    lint_model,
+    lint_project,
+    run_lint,
+)
 from .model import (
     Element,
     LikeC4Project,
@@ -35,10 +44,18 @@ def compile(source: str, name: str | None = None) -> LikeC4Project:
 
 
 def render_svg(
-    source: str, view_id: str | None = None, *, color_scheme: str = "auto"
+    source: str,
+    view_id: str | None = None,
+    *,
+    color_scheme: str = "auto",
+    dynamic_variant: str = "diagram",
 ) -> str:
     """Compile a LikeC4 source string and render one view to SVG."""
-    return compile(source).render_svg(view_id, color_scheme=color_scheme)
+    return compile(source).render_svg(
+        view_id,
+        color_scheme=color_scheme,
+        dynamic_variant=dynamic_variant,
+    )
 
 
 def render_webcomponent(
@@ -59,10 +76,18 @@ def render_webcomponent(
 
 
 def render_canvas(
-    source: str, view_id: str | None = None, *, color_scheme: str = "auto"
+    source: str,
+    view_id: str | None = None,
+    *,
+    color_scheme: str = "auto",
+    dynamic_variant: str = "diagram",
 ) -> str:
     """Compile a LikeC4 source string and render one view to HTML5 canvas."""
-    return compile(source).render_canvas(view_id, color_scheme=color_scheme)
+    return compile(source).render_canvas(
+        view_id,
+        color_scheme=color_scheme,
+        dynamic_variant=dynamic_variant,
+    )
 
 
 __all__ = [
@@ -76,7 +101,14 @@ __all__ = [
     "ResolvedView",
     "Specification",
     "ViewError",
+    "LintViolation",
+    "architecture_lint",
     "collect_source_files",
+    "check_architecture",
+    "lint",
+    "lint_model",
+    "lint_project",
+    "run_lint",
     "compile",
     "compile_parsed",
     "compile_source",

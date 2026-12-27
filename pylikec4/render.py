@@ -15,11 +15,13 @@ from .layout import (
     KIND_H,
     TOP_PAD,
     TITLE_LINE_H,
+    EdgeRoute,
     LayoutBox,
     absolute_boxes,
     build_layout,
     iter_nodes,
     leaf_text_layout,
+    route_edges,
 )
 from .model import LikeC4Project
 from .views import ResolvedEdge, ResolvedView, evaluate_view
@@ -189,19 +191,6 @@ def _anchor(style: dict[str, Any], default_dashed: bool = True) -> str:
     return ' stroke-dasharray="6 4"'
 
 
-def _boundary_point(box: LayoutBox, target_x: float, target_y: float) -> tuple[float, float]:
-    cx = box.x + box.w / 2
-    cy = box.y + box.h / 2
-    dx = target_x - cx
-    dy = target_y - cy
-    if dx == 0 and dy == 0:
-        return cx, cy
-    scale_x = (box.w / 2) / abs(dx) if dx else float("inf")
-    scale_y = (box.h / 2) / abs(dy) if dy else float("inf")
-    scale = min(scale_x, scale_y)
-    return cx + dx * scale, cy + dy * scale
-
-
 def _render_leaf(
     element,
     box: LayoutBox,
@@ -294,28 +283,15 @@ def _render_leaf(
 
 def _render_edge(
     edge: ResolvedEdge,
-    boxes: dict[str, LayoutBox],
+    route: EdgeRoute | None,
     spec_colors: dict[str, str],
 ) -> tuple[list[str], list[str]]:
-    src_box = boxes.get(edge.source)
-    tgt_box = boxes.get(edge.target)
-    if src_box is None or tgt_box is None:
+    if route is None:
         return [], []
-    scx, scy = src_box.x + src_box.w / 2, src_box.y + src_box.h / 2
-    tcx, tcy = tgt_box.x + tgt_box.w / 2, tgt_box.y + tgt_box.h / 2
-    p1x, p1y = _boundary_point(src_box, tcx, tcy)
-    p2x, p2y = _boundary_point(tgt_box, scx, scy)
-    dx, dy = p2x - p1x, p2y - p1y
-    if abs(dx) >= abs(dy):
-        offset = max(30.0, abs(dx) * 0.45)
-        sign = 1.0 if dx >= 0 else -1.0
-        c1x, c1y = p1x + sign * offset, p1y
-        c2x, c2y = p2x - sign * offset, p2y
-    else:
-        offset = max(30.0, abs(dy) * 0.45)
-        sign = 1.0 if dy >= 0 else -1.0
-        c1x, c1y = p1x, p1y + sign * offset
-        c2x, c2y = p2x, p2y - sign * offset
+    p1x, p1y = route.p1
+    c1x, c1y = route.c1
+    c2x, c2y = route.c2
+    p2x, p2y = route.p2
 
     classes = "plc4-edge"
     if edge.style.get("color"):
@@ -333,8 +309,7 @@ def _render_edge(
     parts = [path]
     labels: list[str] = []
     if edge.title:
-        midx = (p1x + 3 * c1x + 3 * c2x + p2x) / 8
-        midy = (p1y + 3 * c1y + 3 * c2y + p2y) / 8
+        midx, midy = route.midpoint()
         text = edge.title if len(edge.title) <= 60 else edge.title[:59].rstrip() + "…"
         label_w = max(24.0, 6.4 * len(text) + 16.0)
         labels.append(
@@ -345,14 +320,30 @@ def _render_edge(
     return parts, labels
 
 
+def effective_variant(view: ResolvedView, dynamic_variant: str | None = None) -> str:
+    """Pick the dynamic view variant: explicit DSL setting, then request, then diagram."""
+    if view.kind != "dynamic":
+        return "diagram"
+    if view.variant in ("diagram", "sequence"):
+        return view.variant
+    if dynamic_variant in ("diagram", "sequence"):
+        return dynamic_variant
+    return "diagram"
+
+
 def render_resolved_view(
     project: LikeC4Project,
     view: ResolvedView,
     *,
     color_scheme: str = "auto",
+    dynamic_variant: str = "diagram",
 ) -> str:
     if color_scheme not in ("auto", "light", "dark"):
         color_scheme = "auto"
+    if effective_variant(view, dynamic_variant) == "sequence":
+        from .sequence import render_resolved_sequence_svg
+
+        return render_resolved_sequence_svg(project, view, color_scheme=color_scheme)
     root_nodes, width, height = build_layout(project, view)
     boxes = absolute_boxes(root_nodes)
     spec_colors = project.specification.colors
@@ -412,9 +403,10 @@ def render_resolved_view(
                 "</g>"
             )
         # Edges below the leaf nodes.
+        routes = route_edges(view, boxes)
         label_parts: list[str] = []
-        for edge in view.edges:
-            edge_parts, labels = _render_edge(edge, boxes, spec_colors)
+        for edge, route in zip(view.edges, routes):
+            edge_parts, labels = _render_edge(edge, route, spec_colors)
             parts.extend(edge_parts)
             label_parts.extend(labels)
         # Leaf nodes on top.
@@ -435,10 +427,16 @@ def render_view_svg(
     view_id: str | None = None,
     *,
     color_scheme: str = "auto",
+    dynamic_variant: str = "diagram",
 ) -> str:
     view = project.get_view(view_id)
     resolved = evaluate_view(project, view)
-    return render_resolved_view(project, resolved, color_scheme=color_scheme)
+    return render_resolved_view(
+        project,
+        resolved,
+        color_scheme=color_scheme,
+        dynamic_variant=dynamic_variant,
+    )
 
 
 def _attr(value: str) -> str:
