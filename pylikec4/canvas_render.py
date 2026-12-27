@@ -170,6 +170,7 @@ def _sequence_canvas_scene(
         SEQ_SELF_LOOP_H,
         SEQ_SELF_LOOP_W,
         build_sequence_layout,
+        frame_label,
     )
 
     layout = build_sequence_layout(project, view)
@@ -224,6 +225,19 @@ def _sequence_canvas_scene(
             }
         steps_payload.append(payload)
 
+    frames_payload = [
+        {
+            "type": frame.type,
+            "label": frame_label(frame.type, frame.title),
+            "depth": frame.depth,
+            "x": frame.x,
+            "y": frame.y,
+            "w": frame.w,
+            "h": frame.h,
+        }
+        for frame in layout.frames
+    ]
+
     return {
         "kind": "sequence",
         "width": layout.width,
@@ -236,6 +250,7 @@ def _sequence_canvas_scene(
         "edges": [],
         "nodes": nodes,
         "lifelines": lifelines,
+        "frames": frames_payload,
         "steps": steps_payload,
     }
 
@@ -488,6 +503,24 @@ _CANVAS_SCRIPT = r"""
         return;
       }
       if (scene.kind === 'sequence') {
+        (scene.frames || []).forEach(function(f){
+          ctx.save();
+          ctx.globalAlpha = 0.55;
+          ctx.fillStyle = pal.container_fill;
+          rr(ctx, f.x, f.y, f.w, f.h, 8); ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = pal.container_stroke;
+          ctx.lineWidth = 1;
+          ctx.setLineDash([6, 4]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = pal.text;
+          ctx.font = '600 11px ' + FONT;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'alphabetic';
+          ctx.fillText(f.label, f.x + 10, f.y + 15);
+          ctx.restore();
+        });
         ctx.save();
         ctx.strokeStyle = pal.container_stroke;
         ctx.lineWidth = 1.5;

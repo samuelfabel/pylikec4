@@ -49,7 +49,7 @@ class LikeC4Parser:
         default_color_scheme: str = "auto",
         default_renderer: str = "webcomponent",
     ) -> ViewOptions:
-        """Parse options from the opening fence line of a likec4-view code block."""
+        """Parse options from the opening fence line of a likec4-view block."""
         opts = ViewOptions(
             view_id=view_id,
             color_scheme=default_color_scheme,
@@ -66,12 +66,6 @@ class LikeC4Parser:
         if m := cls.OPT_RENDERER.search(options_text):
             opts.renderer = m.group(1)
         return opts
-
-    @classmethod
-    def to_html(cls, opts: ViewOptions, view_id: str, project, *, color_scheme: str = "auto", renderer: str = "webcomponent", dynamic_variant: str = "diagram") -> str:
-        """Render a likec4-view block to HTML using the given project."""
-        # This helper is used by mkdocs integration.
-        return ""
 
     @classmethod
     def to_html(cls, opts: ViewOptions, svg: str) -> str:

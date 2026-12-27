@@ -197,6 +197,7 @@ def _render_leaf(
     style: dict[str, Any],
     spec_colors: dict[str, str],
 ) -> list[str]:
+    from .icons import icon_data_uri
     key = resolve_color_key(style.get("color"), spec_colors)
     safe = _css_safe(key)
     opacity = _opacity(style)
@@ -259,6 +260,15 @@ def _render_leaf(
             f'<rect class="plc4-shape" x="{_fmt(x)}" y="{_fmt(y)}" width="{_fmt(w)}" height="{_fmt(h)}" rx="10" stroke-width="1.5"/>'
         )
 
+    icon_name = style.get("icon")
+    if icon_name:
+        icon_key = str(icon_name).split(":")[-1]
+        uri = icon_data_uri(icon_key)
+        if uri:
+            size = 24
+            parts.append(
+                f'<image href="{uri}" x="{_fmt(x)}" y="{_fmt(y)}" width="{_fmt(size)}" height="{_fmt(size)}"/>'
+            )
     top = y + offset
     kind_y = top + TOP_PAD + 10
     parts.append(

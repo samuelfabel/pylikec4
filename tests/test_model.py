@@ -185,3 +185,47 @@ def test_compile_parsed_rejects_root_sourceless_relation_via_ast():
     parsed.root_relations.append(RelationDecl(kind=None, source=None, target="x"))
     with pytest.raises(ModelError, match="needs a source"):
         compile_parsed([parsed])
+
+
+def test_deployment_model_nodes_and_instances():
+    project = LikeC4Project.from_source(
+        """
+        specification { deploymentNode vm element system }
+        model { system api }
+        deployment {
+          vm vm1 {
+            instanceOf api
+          }
+        }
+        views { deployment view dep { include * } }
+        """
+    )
+    assert set(project.deployment_elements) == {"vm1", "vm1.api"}
+    view = project.evaluate_view("dep")
+    assert view.elements == ["vm1", "vm1.api"]
+
+
+def test_nested_deployment_nodes_are_nested_in_deployment_view():
+    project = LikeC4Project.from_source(
+        """
+        specification {
+          deploymentNode environment
+          deploymentNode vm
+          element system
+        }
+        model { system api }
+        deployment {
+          environment prod {
+            vm vm1 {
+              user_app = instanceOf api
+            }
+          }
+        }
+        views { deployment view dep { include * } }
+        """
+    )
+    assert project.deployment_elements["prod"].parent is None
+    assert project.deployment_elements["prod.vm1"].parent == "prod"
+    assert project.deployment_elements["prod.vm1.user_app"].parent == "prod.vm1"
+    view = project.evaluate_view("dep")
+    assert view.elements == ["prod", "prod.vm1", "prod.vm1.user_app"]

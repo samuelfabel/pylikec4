@@ -569,3 +569,85 @@ def test_self_loop_uses_fixed_ports():
     assert route.p1[0] == pytest.approx(boxes["a"].x + boxes["a"].w)
     assert route.p2[0] == pytest.approx(boxes["a"].x + boxes["a"].w)
     assert route.p1[1] < route.p2[1]
+
+
+def test_render_bundled_icon():
+    project = LikeC4Project.from_source(
+        """
+        specification { element component }
+        model {
+          ui = component 'UI' {
+            style {
+              icon tech:nextjs-icon
+            }
+          }
+        }
+        views { view index { include ui } }
+        """
+    )
+    svg = project.render_svg("index")
+    assert "data:image/svg+xml" in svg
+    assert "<image" in svg
+
+
+def test_sequence_render_draws_flow_control_frames_everywhere():
+    source = """
+        specification { element actor element component }
+        model {
+          a = actor 'A'
+          b = component 'B'
+          c = component 'C'
+        }
+        views {
+          dynamic view flow {
+            variant sequence
+            a -> b 'one'
+            parallel 'p' {
+              b -> c 'p1'
+            }
+            opt 'o' {
+              alt 'a' {
+                when 'w' {
+                  a -> c 'w1'
+                }
+                else 'e' {
+                  c -> a 'e1'
+                }
+              }
+            }
+          }
+        }
+        """
+    project = LikeC4Project.from_source(source)
+    svg = project.render_svg("flow")
+    parse_svg(svg)
+    assert 'class="plc4-seq-frame"' in svg
+    assert 'data-frame-type="parallel"' in svg
+    assert 'data-frame-type="alt"' in svg
+    assert 'data-frame-type="when"' in svg
+    assert 'data-frame-type="else"' in svg
+    assert "PARALLEL p" in svg and "ALT a" in svg
+    assert "WHEN w" in svg and "ELSE e" in svg
+
+    canvas_html = project.render_canvas("flow")
+    scene = _embedded_json(canvas_html, "plc4-scene")
+    frames = scene["frames"]
+    assert [f["type"] for f in frames] == [
+        "parallel",
+        "opt",
+        "alt",
+        "when",
+        "else",
+    ]
+    parallel = next(f for f in frames if f["type"] == "parallel")
+    assert parallel["label"] == "PARALLEL p"
+    assert parallel["w"] > 0 and parallel["h"] > 0
+    step = next(s for s in scene["steps"] if s["number"] == 2)
+    assert parallel["x"] <= step["sx"] <= parallel["x"] + parallel["w"]
+    assert parallel["y"] <= step["y"] <= parallel["y"] + parallel["h"]
+
+    html = project.render_webcomponent("flow", dynamic_variant="sequence")
+    data = _embedded_json(html, "plc4-data")
+    view_svg = next(v["svg"] for v in data["views"] if v["id"] == "flow")
+    assert 'class="plc4-seq-frame"' in view_svg
+    assert "PARALLEL p" in view_svg

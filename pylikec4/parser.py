@@ -133,6 +133,17 @@ class DynamicStepDecl:
 
 
 @dataclass
+class FlowFrameDecl:
+    """A flow-control block (parallel, opt, loop, alt, try, catch, finally, ...)."""
+
+    type: str
+    title: str | None = None
+    steps: list["DynamicStepDecl"] = field(default_factory=list)
+    children: list["FlowFrameDecl"] = field(default_factory=list)
+    line: int = 0
+
+
+@dataclass
 class ViewDecl:
     id: str
     kind: str = "element"
@@ -143,10 +154,48 @@ class ViewDecl:
     variant: str | None = None
     predicates: list[Predicate] = field(default_factory=list)
     steps: list[DynamicStepDecl] = field(default_factory=list)
+    frames: list[FlowFrameDecl] = field(default_factory=list)
     styles: list[StyleRule] = field(default_factory=list)
     local_styles: list[StyleRule] = field(default_factory=list)
     named: bool = True
     source: str | None = None
+
+
+@dataclass
+class DeploymentNodeKindDecl:
+    name: str
+    tags: list[str] = field(default_factory=list)
+    style: dict[str, Any] = field(default_factory=dict)
+    title: str | None = None
+    description: str | None = None
+    technology: str | None = None
+    line: int = 0
+
+
+@dataclass
+class DeployedInstanceDecl:
+    id: str | None
+    element: str
+    title: str | None = None
+    description: str | None = None
+    technology: str | None = None
+    tags: list[str] = field(default_factory=list)
+    style: dict[str, Any] = field(default_factory=dict)
+    line: int = 0
+
+
+@dataclass
+class DeploymentNodeDecl:
+    id: str
+    kind: str
+    instances: list[DeployedInstanceDecl] = field(default_factory=list)
+    children: list["DeploymentNodeDecl"] = field(default_factory=list)
+    title: str | None = None
+    description: str | None = None
+    technology: str | None = None
+    tags: list[str] = field(default_factory=list)
+    style: dict[str, Any] = field(default_factory=dict)
+    line: int = 0
 
 
 @dataclass
@@ -158,6 +207,8 @@ class ParsedSource:
     elements: list[ElementDecl] = field(default_factory=list)
     root_relations: list[RelationDecl] = field(default_factory=list)
     views: list[ViewDecl] = field(default_factory=list)
+    deployment_kinds: list[DeploymentNodeKindDecl] = field(default_factory=list)
+    deployment_nodes: list[DeploymentNodeDecl] = field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------
@@ -172,6 +223,7 @@ class Parser:
         self.pos = 0
         self.source_name = source_name
         self._auto_view = 0
+        self._frame_stack: list[FlowFrameDecl] = []
 
     # -- token helpers ------------------------------------------------------
 
@@ -381,7 +433,13 @@ class Parser:
             elif self.at("views"):
                 self.next()
                 self.parse_views(parsed)
-            elif self.at("deployment") or self.at("global"):
+            elif self.at("deployment"):
+                self.next()
+                if self.at("{"):
+                    self.parse_deployment(parsed)
+                else:
+                    self.skip_line()
+            elif self.at("global"):
                 self.next()
                 if self.at("{"):
                     self.skip_block()
@@ -411,6 +469,13 @@ class Parser:
                 if self.at("{"):
                     self.parse_kind_body(decl)
                 parsed.element_kinds.append(decl)
+            elif self.at("deploymentNode"):
+                self.next()
+                name = self.expect_ident("deploymentNode kind name")
+                decl = DeploymentNodeKindDecl(name=name, line=tok.line)
+                if self.at("{"):
+                    self.parse_kind_body(decl)
+                parsed.deployment_kinds.append(decl)
             elif self.at("relationship"):
                 self.next()
                 name = self.expect_ident("relationship kind name")
@@ -494,6 +559,83 @@ class Parser:
                 self.next()
             else:
                 self.error(f"unexpected token {tok.value!r} in relationship kind")
+
+    def parse_deployment(self, parsed: ParsedSource) -> None:
+        self.expect("{")
+        while not self.at("}"):
+            tok = self.peek()
+            if tok.kind == "EOF":
+                self.error("unexpected end of input inside deployment block")
+            if tok.kind == "IDENT" and (
+                self.peek(1).value == "="
+                or (
+                    self.peek(1).kind == "IDENT"
+                    and self.peek(1).value not in ("of", "extends", "when", "else", "catch", "finally", "if")
+                )
+            ):
+                node = self.parse_deployment_node()
+                parsed.deployment_nodes.append(node)
+            else:
+                self.skip_line()
+        self.expect("}")
+
+    def parse_deployment_node(self) -> DeploymentNodeDecl:
+        if not (self.peek().kind == "IDENT"):
+            self.error("expected deployment node declaration")
+        line = self.peek().line
+        if self.peek(1).value == "=":
+            name = self.next().value
+            self.next()  # '='
+            kind = self.expect_ident("deployment node kind")
+        elif self.peek(1).kind == "IDENT":
+            kind = self.next().value
+            name = self.next().value
+        else:
+            self.error("expected 'name = kind' or 'kind name' for deployment node")
+        node = DeploymentNodeDecl(id=name, kind=kind, line=line)
+        if not self.at("{"):
+            self.error("expected '{' after deployment node kind")
+        self.next()
+        self.parse_deployment_node_body(node)
+        return node
+
+
+    def parse_deployment_node_body(self, node: DeploymentNodeDecl) -> None:
+        while not self.at("}"):
+            tok = self.peek()
+            if tok.kind == "EOF":
+                self.error("unexpected end of input inside deployment node")
+            if self.at("instanceOf"):
+                self.next()
+                element = self.read_ref()
+                node.instances.append(DeployedInstanceDecl(id=None, element=element, line=tok.line))
+            elif (
+                self.peek().kind == "IDENT"
+                and self.peek(1).value == "="
+                and self.peek(2).kind == "IDENT"
+                and self.peek(2).value == "instanceOf"
+            ):
+                name = self.next().value
+                self.next()  # '='
+                if not self.at_ident("instanceOf"):
+                    self.error("expected 'instanceOf' in named deployment instance")
+                self.next()
+                element = self.read_ref()
+                inst = DeployedInstanceDecl(id=name, element=element, line=tok.line)
+                if self.at("{"):
+                    self.skip_block()
+                node.instances.append(inst)
+            elif tok.kind == "IDENT" and (
+                self.peek(1).value == "="
+                or (
+                    self.peek(1).kind == "IDENT"
+                    and self.peek(1).value not in ("of", "extends", "when", "else", "catch", "finally", "if")
+                )
+            ):
+                node.children.append(self.parse_deployment_node())
+            else:
+                self.skip_line()
+        self.expect("}")
 
     def parse_model(self, parsed: ParsedSource) -> None:
         self.expect("{")
@@ -692,10 +834,10 @@ class Parser:
                 else:
                     self.skip_line()
             elif self.at("deployment"):
-                kind = self.next().value
+                self.next()
                 if self.at("view"):
                     self.next()
-                    self.skip_aux_view(kind)
+                    parsed.views.append(self.parse_view(local_styles, kind="deployment"))
                 elif self.at("{"):
                     self.skip_block()
                 else:
@@ -838,15 +980,23 @@ class Parser:
                 self.error(f"unexpected token {self.peek().value!r} in view")
 
     def _parse_dynamic_block(self, view: ViewDecl) -> None:
-        self.next()  # block keyword (parallel, opt, loop, alt, when, ...)
-        while not self.at("{") and not self.at("}"):
-            if self.peek().kind == "EOF":
-                self.error("unexpected end of input inside dynamic block")
-            self.next()
+        tok = self.peek()
+        keyword = tok.value
+        self.next()
+        title = None
+        if self.peek().kind == "STRING":
+            title = self.next().value
         if not self.at("{"):
             self.error("expected '{' after dynamic block")
         self.next()
+        frame = FlowFrameDecl(type=keyword, title=title, line=tok.line)
+        self._frame_stack.append(frame)
         self._parse_view_items(view)
+        self._frame_stack.pop()
+        if self._frame_stack:
+            self._frame_stack[-1].children.append(frame)
+        else:
+            view.frames.append(frame)
         self.expect("}")
 
     def _parse_dynamic_step_line(self, view: ViewDecl) -> None:
@@ -873,6 +1023,8 @@ class Parser:
             if self.at("{"):
                 self.parse_dynamic_step_body(step)
             view.steps.append(step)
+            if self._frame_stack:
+                self._frame_stack[-1].steps.append(step)
             current = nxt
 
     def parse_dynamic_step_body(self, step: DynamicStepDecl) -> None:

@@ -29,6 +29,18 @@ class ResolvedStep:
 
 
 @dataclass
+class ResolvedFrame:
+    """A flow-control frame with the 1-based step range it covers."""
+
+    type: str
+    title: str | None
+    first: int
+    last: int
+    depth: int = 0
+    children: list["ResolvedFrame"] = field(default_factory=list)
+
+
+@dataclass
 class ResolvedView:
     id: str
     title: str
@@ -40,6 +52,7 @@ class ResolvedView:
     kind: str = "element"
     variant: str | None = None
     steps: list[ResolvedStep] = field(default_factory=list)
+    frames: list[ResolvedFrame] = field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------
@@ -275,6 +288,7 @@ def _evaluate_dynamic_view(project: LikeC4Project, view: ViewDecl) -> ResolvedVi
         return None
 
     steps: list[ResolvedStep] = []
+    decl_step_number: dict[int, int] = {}
     for v in chain:
         for decl in v.steps:
             source = resolve_step_ref(decl.source, decl.line)
@@ -285,6 +299,7 @@ def _evaluate_dynamic_view(project: LikeC4Project, view: ViewDecl) -> ResolvedVi
             title = decl.title
             if title is None and rel is not None:
                 title = rel.title
+            decl_step_number[id(decl)] = len(steps) + 1
             steps.append(
                 ResolvedStep(
                     source=source,
@@ -296,6 +311,36 @@ def _evaluate_dynamic_view(project: LikeC4Project, view: ViewDecl) -> ResolvedVi
             )
             add_visible(source)
             add_visible(target)
+
+    def build_frames(decl_frames, depth: int) -> list[ResolvedFrame]:
+        result: list[ResolvedFrame] = []
+        for decl in decl_frames:
+            numbers: list[int] = []
+            for step in decl.steps:
+                number = decl_step_number.get(id(step))
+                if number is not None:
+                    numbers.append(number)
+            children = build_frames(decl.children, depth + 1)
+            for child in children:
+                numbers.append(child.first)
+                numbers.append(child.last)
+            if not numbers:
+                continue
+            result.append(
+                ResolvedFrame(
+                    type=decl.type,
+                    title=decl.title,
+                    first=min(numbers),
+                    last=max(numbers),
+                    depth=depth,
+                    children=children,
+                )
+            )
+        return result
+
+    resolved_frames: list[ResolvedFrame] = []
+    for v in chain:
+        resolved_frames.extend(build_frames(v.frames, 0))
 
     # Diagram variant: one edge per direction, with the step numbers in the label.
     edges: list[ResolvedEdge] = []
@@ -357,6 +402,7 @@ def _evaluate_dynamic_view(project: LikeC4Project, view: ViewDecl) -> ResolvedVi
         kind="dynamic",
         variant=variant,
         steps=steps,
+        frames=resolved_frames,
     )
 
 

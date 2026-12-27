@@ -142,7 +142,7 @@ def test_parse_strings_triple_quotes_comments_and_escapes():
         /* block comment */
         specification { element system }
         model {
-          sys = system "It's \\\"quoted\\\"" {
+          sys = system "It's \\"quoted\\"" {
             description """
             # Markdown
             Multi-line description
@@ -208,7 +208,7 @@ def test_parse_predicates_selectors_where_style_with_and_group():
     )
 
 
-def test_parse_dynamic_and_skips_deployment_and_global():
+def test_parse_dynamic_and_deployment_views():
     parsed = parse_source(
         """
         specification { element system }
@@ -227,9 +227,10 @@ def test_parse_dynamic_and_skips_deployment_and_global():
         }
         """
     )
-    assert [v.id for v in parsed.views] == ["seq", "main"]
+    assert [v.id for v in parsed.views] == ["seq", "dep", "main"]
     assert parsed.views[0].kind == "dynamic"
-    assert parsed.views[1].kind == "element"
+    assert parsed.views[1].kind == "deployment"
+    assert parsed.views[2].kind == "element"
 
 
 def test_parse_dynamic_view_steps_variant_and_blocks():
@@ -294,3 +295,117 @@ def test_parse_simple_model_views_default_missing_views():
     parsed = parse_source(SIMPLE_C4)
     assert len(parsed.views) == 0
     assert [e.name for e in parsed.elements] == ["user", "cloud", "other"]
+
+
+def test_parse_deployment_nodes_simple_syntax():
+    parsed = parse_source(
+        """
+        specification { deploymentNode vm element system }
+        model { system api }
+        deployment {
+          vm vm1 {
+            instanceOf api
+          }
+        }
+        """
+    )
+    assert len(parsed.deployment_nodes) == 1
+    node = parsed.deployment_nodes[0]
+    assert node.id == "vm1"
+    assert node.kind == "vm"
+    assert len(node.instances) == 1
+    assert node.instances[0].element == "api"
+
+
+def test_parse_deployment_nodes_name_equals_kind_syntax():
+    parsed = parse_source(
+        """
+        specification { deploymentNode vm element system }
+        model { system api }
+        deployment {
+          vm1 = vm {
+            instanceOf api
+          }
+        }
+        """
+    )
+    assert len(parsed.deployment_nodes) == 1
+    node = parsed.deployment_nodes[0]
+    assert node.id == "vm1"
+    assert node.kind == "vm"
+    assert len(node.instances) == 1
+    assert node.instances[0].element == "api"
+
+
+def test_parse_nested_deployment_nodes():
+    parsed = parse_source(
+        """
+        specification {
+          deploymentNode environment
+          deploymentNode vm
+          element system
+        }
+        model { system api }
+        deployment {
+          environment prod {
+            zone eu {
+              vm1 = vm {
+                instanceOf api
+              }
+            }
+            vm vm2 {
+              app = instanceOf api
+            }
+          }
+        }
+        """
+    )
+    assert len(parsed.deployment_nodes) == 1
+    prod = parsed.deployment_nodes[0]
+    assert prod.id == "prod" and prod.kind == "environment"
+    assert [child.id for child in prod.children] == ["eu", "vm2"]
+    eu = prod.children[0]
+    assert eu.id == "eu" and eu.kind == "zone"
+    assert [child.id for child in eu.children] == ["vm1"]
+    assert eu.children[0].kind == "vm"
+    assert eu.children[0].instances[0].element == "api"
+    vm2 = prod.children[1]
+    assert vm2.instances[0].id == "app"
+    assert vm2.instances[0].element == "api"
+
+
+def test_parse_dynamic_flow_frames():
+    parsed = parse_source(
+        """
+        specification { element system }
+        model { a = system 'A' b = system 'B' c = system 'C' }
+        views {
+          dynamic view flow {
+            a -> b 'one'
+            parallel 'p' {
+              b -> c 'p1'
+            }
+            opt 'o' {
+              a -> b 'o1'
+            }
+            alt 'alt' {
+              when 'w' {
+                a -> b 'w1'
+              }
+              else 'e' {
+                b -> c 'e1'
+              }
+            }
+          }
+        }
+        """
+    )
+    view = parsed.views[0]
+    assert [f.type for f in view.frames] == ["parallel", "opt", "alt"]
+    assert view.frames[0].title == "p"
+    assert [(s.source, s.target) for s in view.frames[0].steps] == [("b", "c")]
+    alt = view.frames[2]
+    assert [c.type for c in alt.children] == ["when", "else"]
+    assert [c.title for c in alt.children] == ["w", "e"]
+    assert [(s.source, s.target) for s in alt.children[0].steps] == [("a", "b")]
+    assert [(s.source, s.target) for s in alt.children[1].steps] == [("b", "c")]

@@ -8,6 +8,8 @@ from typing import Any, Iterable
 
 from .errors import ModelError, ParseError, ViewError
 from .parser import (
+    DeploymentNodeDecl,
+    DeploymentNodeKindDecl,
     ElementKindDecl,
     ElementDecl,
     ParsedSource,
@@ -179,6 +181,77 @@ def _build_elements(
         _build_elements(child, fqn, spec, elements, pending, source)
 
 
+def _build_deployment_elements(
+    parsed_list: list[ParsedSource],
+    elements: dict[str, Element],
+) -> dict[str, Element]:
+    """Build deployment nodes and deployed instances from the parsed deployment model."""
+    kind_decls: dict[str, DeploymentNodeKindDecl] = {}
+    for parsed in parsed_list:
+        for kd in parsed.deployment_kinds:
+            kind_decls[kd.name] = kd
+
+    deployment_elements: dict[str, Element] = {}
+
+    def add_node(node: DeploymentNodeDecl, parent_id: str | None) -> None:
+        kind_decl = kind_decls.get(node.kind)
+        if kind_decl is None:
+            raise ModelError(f"deployment node '{node.id}' uses unknown kind '{node.kind}'")
+        full_node_id = f"{parent_id}.{node.id}" if parent_id else node.id
+        style = dict(kind_decl.style)
+        style.update(node.style)
+        tags = _dedupe([*kind_decl.tags, *node.tags])
+        node_el = Element(
+            id=full_node_id,
+            name=node.id,
+            kind=node.kind,
+            title=node.title if node.title is not None else (kind_decl.title or node.id),
+            description=node.description,
+            technology=node.technology,
+            tags=tags,
+            style=style,
+            parent=parent_id,
+        )
+        deployment_elements[full_node_id] = node_el
+        if parent_id is not None:
+            deployment_elements[parent_id].children.append(full_node_id)
+        for inst in node.instances:
+            try:
+                eid = _resolve_ref(inst.element, [None], elements)
+            except Exception as exc:
+                raise ModelError(
+                    f"instance '{inst.id or inst.element}' of node '{full_node_id}': {exc}"
+                ) from exc
+            if eid not in elements:
+                raise ModelError(f"unknown logical element '{inst.element}'")
+            logical = elements[eid]
+            instance_id = inst.id if inst.id is not None else logical.name
+            full_id = f"{full_node_id}.{instance_id}"
+            inst_style = dict(logical.style)
+            inst_style.update(inst.style)
+            inst_tags = _dedupe([*logical.tags, *inst.tags])
+            inst_el = Element(
+                id=full_id,
+                name=instance_id,
+                kind=logical.kind,
+                title=inst.title if inst.title is not None else logical.title,
+                description=inst.description,
+                technology=inst.technology,
+                tags=inst_tags,
+                style=inst_style,
+                parent=full_node_id,
+            )
+            deployment_elements[full_id] = inst_el
+            node_el.children.append(full_id)
+        for child in node.children:
+            add_node(child, full_node_id)
+
+    for parsed in parsed_list:
+        for node in parsed.deployment_nodes:
+            add_node(node, None)
+    return deployment_elements
+
+
 def compile_parsed(parsed_list: list[ParsedSource]) -> "LikeC4Project":
     spec = _merge_specification(parsed_list)
     elements: dict[str, Element] = {}
@@ -251,11 +324,14 @@ def compile_parsed(parsed_list: list[ParsedSource]) -> "LikeC4Project":
             Predicate(op="include", element=Selector("pattern", parts=("*",)))
         )
 
+    deployment_elements = _build_deployment_elements(parsed_list, elements)
+
     return LikeC4Project(
         specification=spec,
         elements=elements,
         relationships=relationships,
         views=views,
+        deployment_elements=deployment_elements,
     )
 
 
@@ -265,6 +341,7 @@ class LikeC4Project:
     elements: dict[str, Element]
     relationships: list[Relationship]
     views: dict[str, ViewDecl]
+    deployment_elements: dict[str, Element] = field(default_factory=dict)
 
     # -- constructors -------------------------------------------------------
 
@@ -336,6 +413,33 @@ class LikeC4Project:
         from .views import evaluate_view
 
         view = self.get_view(view_id)
+        if view.kind == "deployment":
+            tmp = LikeC4Project(
+                specification=self.specification,
+                elements=self.deployment_elements,
+                relationships=[],
+                views={},
+            )
+            resolved = evaluate_view(tmp, view)
+            # Deployment views show nested nodes and instances with their parent.
+            elements = self.deployment_elements
+            expanded: list[str] = []
+            seen: set[str] = set()
+
+            def visit(eid: str) -> None:
+                if eid in seen or eid not in elements:
+                    return
+                seen.add(eid)
+                expanded.append(eid)
+                for child_id in elements[eid].children:
+                    visit(child_id)
+
+            for eid in resolved.elements:
+                visit(eid)
+            resolved.elements = expanded
+            for eid in expanded:
+                resolved.styles.setdefault(eid, dict(elements[eid].style))
+            return resolved
         return evaluate_view(self, view)
 
     # -- rendering ----------------------------------------------------------
