@@ -5,8 +5,9 @@ The parser accepts a practical subset of LikeC4::
     specification { element kind [ { ... } ]  relationship kind  tag name  color name value }
     model         { elements, nested elements, relationships }
     views         { view id [of scope] [extends base] { include/exclude/style } }
+    dynamic view  { steps, variant, include, style }
 
-Dynamic and deployment views and the deployment model are accepted and skipped.
+Deployment views and the deployment model are accepted and skipped.
 See README.md for the full list of supported statements.
 """
 
@@ -119,6 +120,19 @@ class StyleRule:
 
 
 @dataclass
+class DynamicStepDecl:
+    """One interaction step of a dynamic view, in declaration order."""
+
+    source: str
+    target: str
+    title: str | None = None
+    description: str | None = None
+    style: dict[str, Any] = field(default_factory=dict)
+    navigate_to: str | None = None
+    line: int = 0
+
+
+@dataclass
 class ViewDecl:
     id: str
     kind: str = "element"
@@ -126,7 +140,9 @@ class ViewDecl:
     extends: str | None = None
     title: str | None = None
     description: str | None = None
+    variant: str | None = None
     predicates: list[Predicate] = field(default_factory=list)
+    steps: list[DynamicStepDecl] = field(default_factory=list)
     styles: list[StyleRule] = field(default_factory=list)
     local_styles: list[StyleRule] = field(default_factory=list)
     named: bool = True
@@ -666,7 +682,16 @@ class Parser:
             elif self.at("view"):
                 self.next()
                 parsed.views.append(self.parse_view(local_styles))
-            elif self.at("dynamic") or self.at("deployment"):
+            elif self.at("dynamic"):
+                self.next()
+                if self.at("view"):
+                    self.next()
+                    parsed.views.append(self.parse_view(local_styles, kind="dynamic"))
+                elif self.at("{"):
+                    self.skip_block()
+                else:
+                    self.skip_line()
+            elif self.at("deployment"):
                 kind = self.next().value
                 if self.at("view"):
                     self.next()
@@ -709,7 +734,7 @@ class Parser:
         if self.at("{"):
             self.skip_block()
 
-    def parse_view(self, local_styles: list[StyleRule]) -> ViewDecl:
+    def parse_view(self, local_styles: list[StyleRule], kind: str = "element") -> ViewDecl:
         named = True
         view_id: str | None = None
         if self.peek().kind == "IDENT" and self.peek().value not in ("of", "extends"):
@@ -729,6 +754,7 @@ class Parser:
             view_id = f"_view_{self._auto_view}"
         view = ViewDecl(
             id=view_id,
+            kind=kind,
             scope=scope,
             extends=extends,
             named=named,
@@ -739,7 +765,26 @@ class Parser:
         self.parse_view_body(view)
         return view
 
+    _DYNAMIC_BLOCKS = {
+        "parallel",
+        "par",
+        "opt",
+        "loop",
+        "break",
+        "alt",
+        "try",
+        "when",
+        "else",
+        "if",
+        "catch",
+        "finally",
+    }
+
     def parse_view_body(self, view: ViewDecl) -> None:
+        self._parse_view_items(view)
+        self.expect("}")
+
+    def _parse_view_items(self, view: ViewDecl) -> None:
         while not self.at("}"):
             tok = self.peek()
             if tok.kind == "EOF":
@@ -757,6 +802,15 @@ class Parser:
             elif self.at("link"):
                 self.next()
                 self.skip_line()
+            elif self.at("variant") and view.kind == "dynamic":
+                self.next()
+                self.accept(":")
+                value = self.read_value()
+                if value not in ("diagram", "sequence"):
+                    self.error(
+                        f"expected variant 'diagram' or 'sequence' but found {value!r}"
+                    )
+                view.variant = value
             elif self.at("routing") or self.at("order") or self.at("autoLayout"):
                 self.next()
                 self.accept(":")
@@ -772,9 +826,81 @@ class Parser:
                 self.parse_group(view)
             elif self.at("global"):
                 self.skip_global_ref()
+            elif (
+                view.kind == "dynamic"
+                and tok.kind == "IDENT"
+                and tok.value in self._DYNAMIC_BLOCKS
+            ):
+                self._parse_dynamic_block(view)
+            elif view.kind == "dynamic" and tok.kind == "IDENT":
+                self._parse_dynamic_step_line(view)
             else:
                 self.error(f"unexpected token {self.peek().value!r} in view")
+
+    def _parse_dynamic_block(self, view: ViewDecl) -> None:
+        self.next()  # block keyword (parallel, opt, loop, alt, when, ...)
+        while not self.at("{") and not self.at("}"):
+            if self.peek().kind == "EOF":
+                self.error("unexpected end of input inside dynamic block")
+            self.next()
+        if not self.at("{"):
+            self.error("expected '{' after dynamic block")
+        self.next()
+        self._parse_view_items(view)
         self.expect("}")
+
+    def _parse_dynamic_step_line(self, view: ViewDecl) -> None:
+        line = self.peek().line
+        current = self.read_ref()
+        while self.at("->") or self.at("<-"):
+            arrow = self.next().value
+            nxt = self.read_ref()
+            step = DynamicStepDecl(
+                source=current if arrow == "->" else nxt,
+                target=nxt if arrow == "->" else current,
+                line=line,
+            )
+            strings: list[str] = []
+            while self.peek().kind == "STRING":
+                strings.append(self.next().value)
+            if strings:
+                step.title = strings[0]
+            if len(strings) >= 2:
+                step.description = strings[1]
+            while self.at_tag():
+                self.next()
+                self.accept(",")
+            if self.at("{"):
+                self.parse_dynamic_step_body(step)
+            view.steps.append(step)
+            current = nxt
+
+    def parse_dynamic_step_body(self, step: DynamicStepDecl) -> None:
+        self.expect("{")
+        for tok in self.iter_body("unexpected end of input inside dynamic step"):
+            if self.at(";"):
+                self.next()
+            elif tok.kind == "TAG":
+                while self.at_tag():
+                    self.next()
+                    self.accept(",")
+            elif self.at("title"):
+                step.title = self.parse_prop_string()
+            elif self.at("description"):
+                step.description = self.parse_prop_string()
+            elif self.at("style"):
+                self.parse_style_block(step.style)
+            elif self.at("navigateTo"):
+                self.next()
+                self.accept(":")
+                step.navigate_to = self.read_ref()
+            elif self.at("metadata"):
+                self.skip_metadata()
+            elif self.at("{"):
+                self.skip_block()
+            else:
+                # notes, link and other optional step properties are accepted.
+                self.skip_line()
 
     def parse_group(self, view: ViewDecl) -> None:
         self.expect("group")
