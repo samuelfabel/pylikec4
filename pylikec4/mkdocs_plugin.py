@@ -197,7 +197,7 @@ if _MKDOCS_AVAILABLE:
 
 else:  # pragma: no cover
 
-    class LikeC4Plugin(_LikeC4PluginBase, BasePlugin):  # type: ignore[no-redef]
+    class LikeC4Plugin(_LikeC4PluginBase):  # type: ignore[no-redef]
         """Placeholder used when MkDocs is not installed."""
 
         config_scheme: tuple = ()
