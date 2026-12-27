@@ -144,15 +144,19 @@ class _LikeC4PluginBase:
             try:
                 if not LikeC4Parser.is_valid_identifier(opts.view_id):
                     raise LikeC4Error(f"invalid view id '{opts.view_id}'")
-                if opts.dynamic_variant == "sequence":
-                    log.warning(
-                        "pylikec4: dynamic-variant=sequence is not supported; rendering the diagram instead"
-                    )
                 project = self._compile(self._project_dir(opts.project))
                 if opts.renderer == "svg":
-                    body = project.render_svg(opts.view_id, color_scheme=opts.color_scheme)
+                    body = project.render_svg(
+                        opts.view_id,
+                        color_scheme=opts.color_scheme,
+                        dynamic_variant=opts.dynamic_variant,
+                    )
                 elif opts.renderer == "canvas":
-                    body = project.render_canvas(opts.view_id, color_scheme=opts.color_scheme)
+                    body = project.render_canvas(
+                        opts.view_id,
+                        color_scheme=opts.color_scheme,
+                        dynamic_variant=opts.dynamic_variant,
+                    )
                 else:
                     body = project.render_webcomponent(
                         opts.view_id,
@@ -193,7 +197,7 @@ if _MKDOCS_AVAILABLE:
 
 else:  # pragma: no cover
 
-    class LikeC4Plugin(_LikeC4PluginBase):  # type: ignore[no-redef]
+    class LikeC4Plugin(_LikeC4PluginBase, BasePlugin):  # type: ignore[no-redef]
         """Placeholder used when MkDocs is not installed."""
 
         config_scheme: tuple = ()
