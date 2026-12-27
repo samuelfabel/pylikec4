@@ -261,7 +261,12 @@ def render_resolved_webcomponent(
     for view_id in project.view_ids:
         try:
             resolved = view if view_id == view.id else evaluate_view(project, project.views[view_id])
-            svg = render_resolved_view(project, resolved, color_scheme=color_scheme)
+            svg = render_resolved_view(
+                project,
+                resolved,
+                color_scheme=color_scheme,
+                dynamic_variant=dynamic_variant,
+            )
         except Exception:
             if view_id == view.id:
                 raise
@@ -270,56 +275,12 @@ def render_resolved_webcomponent(
             {"id": view_id, "title": resolved.title or view_id, "svg": svg}
         )
     if not any(item["id"] == view.id for item in views_payload):
-        svg = render_resolved_view(project, view, color_scheme=color_scheme)
-        views_payload.insert(0, {"id": view.id, "title": view.title or view.id, "svg": svg})
-    if not browser:
-        views_payload = [item for item in views_payload if item["id"] == view.id]
-    payload = {
-        "viewId": view.id,
-        "title": view.title,
-        "browser": bool(browser),
-        "colorScheme": color_scheme,
-        "views": views_payload,
-    }
-    data_json = _json_for_script(payload)
-    title_attr = _attr(view.title or view.id)
-    return (
-        f'<pylikec4-view view-id="{_attr(view.id)}" browser="{str(bool(browser)).lower()}" '
-        f'color-scheme="{_attr(color_scheme)}" dynamic-variant="{_attr(dynamic_variant)}" '
-        f'role="group" aria-label="{title_attr}">\n'
-        f'<script type="application/json" class="plc4-data">{data_json}</script>\n'
-        "</pylikec4-view>\n"
-        f"<script>{_WEBCOMPONENT_SCRIPT}</script>"
-    )
-
-
-def render_resolved_webcomponent(
-    project: LikeC4Project,
-    view: ResolvedView,
-    *,
-    color_scheme: str = "auto",
-    browser: bool = True,
-    dynamic_variant: str = "diagram",
-) -> str:
-    """Render a resolved view as a self-contained interactive web component."""
-    if color_scheme not in ("auto", "light", "dark"):
-        color_scheme = "auto"
-    if dynamic_variant not in ("diagram", "sequence"):
-        dynamic_variant = "diagram"
-    views_payload: list[dict[str, str]] = []
-    for view_id in project.view_ids:
-        try:
-            resolved = view if view_id == view.id else evaluate_view(project, project.views[view_id])
-            svg = render_resolved_view(project, resolved, color_scheme=color_scheme)
-        except Exception:
-            if view_id == view.id:
-                raise
-            continue
-        views_payload.append(
-            {"id": view_id, "title": resolved.title or view_id, "svg": svg}
+        svg = render_resolved_view(
+            project,
+            view,
+            color_scheme=color_scheme,
+            dynamic_variant=dynamic_variant,
         )
-    if not any(item["id"] == view.id for item in views_payload):
-        svg = render_resolved_view(project, view, color_scheme=color_scheme)
         views_payload.insert(0, {"id": view.id, "title": view.title or view.id, "svg": svg})
     if not browser:
         views_payload = [item for item in views_payload if item["id"] == view.id]

@@ -17,14 +17,15 @@ from .layout import (
     build_layout,
     iter_nodes,
     leaf_text_layout,
+    route_edges,
 )
 from .model import LikeC4Project
 from .render import (
     PALETTE,
-    _boundary_point,
     _colors_for,
     _fmt,
     _opacity,
+    effective_variant,
     resolve_color_key,
 )
 from .views import ResolvedView
@@ -57,8 +58,10 @@ def _opacity_value(style: dict[str, Any]) -> float | None:
     return float(raw) if raw is not None else None
 
 
-def _dash_array(style: dict[str, Any]) -> list[float]:
-    line = str(style.get("line", "")).lower() or "dashed"
+def _dash_array(style: dict[str, Any], *, default_dashed: bool = True) -> list[float]:
+    line = str(style.get("line", "")).lower()
+    if not line:
+        line = "dashed" if default_dashed else "solid"
     if line == "solid":
         return []
     if line == "dotted":
@@ -93,31 +96,162 @@ def _scheme_palette(palette: dict[str, Any]) -> dict[str, str]:
     }
 
 
-def _canvas_scene(
+def _node_colors(key: str, schemes: list[str]) -> dict[str, dict[str, str]]:
+    out: dict[str, dict[str, str]] = {}
+    for scheme in schemes:
+        fill, stroke, text = _colors_for(key, PALETTE[scheme])
+        out[scheme] = {"fill": fill, "stroke": stroke, "text": text}
+    return out
+
+
+def _edge_colors(key: str | None, schemes: list[str]) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for scheme in schemes:
+        if key is None:
+            out[scheme] = str(PALETTE[scheme]["edge"])
+        else:
+            out[scheme] = _colors_for(key, PALETTE[scheme])[1]
+    return out
+
+
+def _canvas_node_payload(
+    element,
+    element_id: str,
+    box,
+    style: dict[str, Any],
+    spec_colors: dict[str, str],
+    schemes: list[str],
+) -> dict[str, Any]:
+    key = resolve_color_key(style.get("color"), spec_colors)
+    shape = str(style.get("shape", "rectangle")).lower()
+    _, title_lines, desc_lines, offset = leaf_text_layout(element, style)
+    top = box.y + offset
+    kind_y = top + TOP_PAD + 10
+    title_y = top + TOP_PAD + KIND_H + GAP_AFTER_KIND + 14
+    title_items: list[dict[str, Any]] = []
+    for line in title_lines:
+        title_items.append({"text": line, "y": title_y})
+        title_y += TITLE_LINE_H
+    desc_items: list[dict[str, Any]] = []
+    if desc_lines:
+        desc_y = title_y - TITLE_LINE_H + GAP_AFTER_TITLE + 11
+        for line in desc_lines:
+            desc_items.append({"text": line, "y": desc_y})
+            desc_y += DESC_LINE_H
+    label = element.title or element.name
+    description = (element.description or element.summary or "").strip()
+    return {
+        "id": element_id,
+        "x": box.x,
+        "y": box.y,
+        "w": box.w,
+        "h": box.h,
+        "shape": shape,
+        "opacity": _opacity_value(style),
+        "kind": element.kind.upper(),
+        "kindY": kind_y,
+        "title": title_items,
+        "desc": desc_items,
+        "colors": _node_colors(key, schemes),
+        "label": label,
+        "ariaLabel": f"{element.kind}: {label}",
+        "tooltip": description,
+    }
+
+
+def _sequence_canvas_scene(
     project: LikeC4Project,
     view: ResolvedView,
     color_scheme: str,
 ) -> dict[str, Any]:
+    from .sequence import (
+        SEQ_LABEL_HEIGHT,
+        SEQ_MARGIN,
+        SEQ_SELF_LOOP_H,
+        SEQ_SELF_LOOP_W,
+        build_sequence_layout,
+    )
+
+    layout = build_sequence_layout(project, view)
+    spec_colors = project.specification.colors
+    schemes = ["light", "dark"] if color_scheme == "auto" else [color_scheme]
+
+    nodes: list[dict[str, Any]] = []
+    lifelines: list[dict[str, float]] = []
+    for eid, box in layout.boxes.items():
+        element = project.elements[eid]
+        style = view.styles.get(eid, {})
+        nodes.append(
+            _canvas_node_payload(element, eid, box, style, spec_colors, schemes)
+        )
+        lifelines.append(
+            {
+                "x": box.x + box.w / 2,
+                "y1": box.y + box.h,
+                "y2": layout.height - SEQ_MARGIN,
+            }
+        )
+
+    steps_payload: list[dict[str, Any]] = []
+    for row in layout.rows:
+        step = row.step
+        key = (
+            resolve_color_key(step.style.get("color"), spec_colors)
+            if step.style.get("color")
+            else None
+        )
+        payload: dict[str, Any] = {
+            "number": row.number,
+            "sx": row.sx,
+            "tx": row.tx,
+            "y": row.y,
+            "self": row.self_loop,
+            "dash": _dash_array(step.style, default_dashed=False),
+            "colors": _edge_colors(key, schemes),
+            "label": {
+                "text": row.label,
+                "x": row.label_x,
+                "y": row.label_y,
+                "w": row.label_w,
+                "h": SEQ_LABEL_HEIGHT,
+            },
+        }
+        if row.self_loop:
+            payload["loop"] = {
+                "x": row.sx + SEQ_SELF_LOOP_W,
+                "y": row.y + SEQ_SELF_LOOP_H,
+                "tipX": row.sx + 2,
+            }
+        steps_payload.append(payload)
+
+    return {
+        "kind": "sequence",
+        "width": layout.width,
+        "height": layout.height,
+        "title": view.title,
+        "empty": not bool(layout.boxes),
+        "schemes": schemes,
+        "palettes": {scheme: _scheme_palette(PALETTE[scheme]) for scheme in schemes},
+        "containers": [],
+        "edges": [],
+        "nodes": nodes,
+        "lifelines": lifelines,
+        "steps": steps_payload,
+    }
+
+
+def _canvas_scene(
+    project: LikeC4Project,
+    view: ResolvedView,
+    color_scheme: str,
+    dynamic_variant: str = "diagram",
+) -> dict[str, Any]:
+    if effective_variant(view, dynamic_variant) == "sequence":
+        return _sequence_canvas_scene(project, view, color_scheme)
     root_nodes, width, height = build_layout(project, view)
     boxes = absolute_boxes(root_nodes)
     spec_colors = project.specification.colors
     schemes = ["light", "dark"] if color_scheme == "auto" else [color_scheme]
-
-    def node_colors(key: str) -> dict[str, dict[str, str]]:
-        out: dict[str, dict[str, str]] = {}
-        for scheme in schemes:
-            fill, stroke, text = _colors_for(key, PALETTE[scheme])
-            out[scheme] = {"fill": fill, "stroke": stroke, "text": text}
-        return out
-
-    def edge_colors(key: str | None) -> dict[str, str]:
-        out: dict[str, str] = {}
-        for scheme in schemes:
-            if key is None:
-                out[scheme] = str(PALETTE[scheme]["edge"])
-            else:
-                out[scheme] = _colors_for(key, PALETTE[scheme])[1]
-        return out
 
     containers: list[dict[str, Any]] = []
     nodes: list[dict[str, Any]] = []
@@ -139,71 +273,26 @@ def _canvas_scene(
                 }
             )
             continue
-        key = resolve_color_key(style.get("color"), spec_colors)
-        shape = str(style.get("shape", "rectangle")).lower()
-        _, title_lines, desc_lines, offset = leaf_text_layout(element, style)
-        top = box.y + offset
-        kind_y = top + TOP_PAD + 10
-        title_y = top + TOP_PAD + KIND_H + GAP_AFTER_KIND + 14
-        title_items: list[dict[str, Any]] = []
-        for line in title_lines:
-            title_items.append({"text": line, "y": title_y})
-            title_y += TITLE_LINE_H
-        desc_items: list[dict[str, Any]] = []
-        if desc_lines:
-            desc_y = title_y - TITLE_LINE_H + GAP_AFTER_TITLE + 11
-            for line in desc_lines:
-                desc_items.append({"text": line, "y": desc_y})
-                desc_y += DESC_LINE_H
-        label = element.title or element.name
-        description = (element.description or element.summary or "").strip()
         nodes.append(
-            {
-                "id": node.id,
-                "x": box.x,
-                "y": box.y,
-                "w": box.w,
-                "h": box.h,
-                "shape": shape,
-                "opacity": opacity,
-                "kind": element.kind.upper(),
-                "kindY": kind_y,
-                "title": title_items,
-                "desc": desc_items,
-                "colors": node_colors(key),
-                "label": label,
-                "ariaLabel": f"{element.kind}: {label}",
-                "tooltip": description,
-            }
+            _canvas_node_payload(
+                element, node.id, box, style, spec_colors, schemes
+            )
         )
 
     edges: list[dict[str, Any]] = []
-    for edge in view.edges:
-        src_box = boxes.get(edge.source)
-        tgt_box = boxes.get(edge.target)
-        if src_box is None or tgt_box is None:
+    routes = route_edges(view, boxes)
+    for edge, route in zip(view.edges, routes):
+        if route is None:
             continue
-        scx, scy = src_box.x + src_box.w / 2, src_box.y + src_box.h / 2
-        tcx, tcy = tgt_box.x + tgt_box.w / 2, tgt_box.y + tgt_box.h / 2
-        p1x, p1y = _boundary_point(src_box, tcx, tcy)
-        p2x, p2y = _boundary_point(tgt_box, scx, scy)
-        dx, dy = p2x - p1x, p2y - p1y
-        if abs(dx) >= abs(dy):
-            offset = max(30.0, abs(dx) * 0.45)
-            sign = 1.0 if dx >= 0 else -1.0
-            c1x, c1y = p1x + sign * offset, p1y
-            c2x, c2y = p2x - sign * offset, p2y
-        else:
-            offset = max(30.0, abs(dy) * 0.45)
-            sign = 1.0 if dy >= 0 else -1.0
-            c1x, c1y = p1x, p1y + sign * offset
-            c2x, c2y = p2x, p2y - sign * offset
+        p1x, p1y = route.p1
+        c1x, c1y = route.c1
+        c2x, c2y = route.c2
+        p2x, p2y = route.p2
         key = (edge.style.get("color") or "")
         resolved_key = resolve_color_key(key, spec_colors) if key else None
         label_payload = None
         if edge.title:
-            midx = (p1x + 3 * c1x + 3 * c2x + p2x) / 8
-            midy = (p1y + 3 * c1y + 3 * c2y + p2y) / 8
+            midx, midy = route.midpoint()
             text = edge.title if len(edge.title) <= 60 else edge.title[:59].rstrip() + "…"
             label_payload = {
                 "text": text,
@@ -219,7 +308,7 @@ def _canvas_scene(
                 "p2": [p2x, p2y],
                 "dash": _dash_array(edge.style),
                 "bidirectional": edge.bidirectional,
-                "colors": edge_colors(resolved_key),
+                "colors": _edge_colors(resolved_key, schemes),
                 "label": label_payload,
             }
         )
@@ -358,7 +447,7 @@ _CANVAS_SCRIPT = r"""
     c.save();
     c.globalAlpha = 0.92;
     c.fillStyle = pal.label_bg;
-    rr(c, l.x - l.w / 2, l.y - 10, l.w, 20, 5); c.fill();
+    rr(c, l.x - l.w / 2, l.y - (l.h || 20) / 2, l.w, l.h || 20, 5); c.fill();
     c.globalAlpha = 1;
     c.fillStyle = pal.text;
     c.font = '11px ' + FONT;
@@ -396,6 +485,48 @@ _CANVAS_SCRIPT = r"""
         ctx.textAlign = 'center';
         ctx.textBaseline = 'alphabetic';
         ctx.fillText('No elements in this view.', scene.width / 2, scene.height / 2);
+        return;
+      }
+      if (scene.kind === 'sequence') {
+        ctx.save();
+        ctx.strokeStyle = pal.container_stroke;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 4]);
+        scene.lifelines.forEach(function(line){
+          ctx.beginPath();
+          ctx.moveTo(line.x, line.y1);
+          ctx.lineTo(line.x, line.y2);
+          ctx.stroke();
+        });
+        ctx.restore();
+        scene.nodes.forEach(function(node){ drawNode(ctx, node, node.colors[s]); });
+        scene.steps.forEach(function(step){
+          var col = step.colors[s];
+          ctx.save();
+          ctx.strokeStyle = col;
+          ctx.fillStyle = col;
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash(step.dash || []);
+          ctx.beginPath();
+          if (step.self && step.loop) {
+            var x2 = step.loop.x, y2 = step.loop.y, tipX = step.loop.tipX;
+            ctx.moveTo(step.sx, step.y);
+            ctx.lineTo(x2, step.y);
+            ctx.lineTo(x2, y2);
+            ctx.lineTo(tipX, y2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            arrow(ctx, [x2, y2], [tipX, y2]);
+          } else {
+            ctx.moveTo(step.sx, step.y);
+            ctx.lineTo(step.tx, step.y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            arrow(ctx, [step.sx, step.y], [step.tx, step.y]);
+          }
+          ctx.restore();
+          drawLabel(ctx, step, pal);
+        });
         return;
       }
       scene.containers.forEach(function(container){
@@ -462,11 +593,12 @@ def render_resolved_canvas(
     view: ResolvedView,
     *,
     color_scheme: str = "auto",
+    dynamic_variant: str = "diagram",
 ) -> str:
     """Render a resolved view with HTML5 canvas and CSS clip-path hotspots."""
     if color_scheme not in ("auto", "light", "dark"):
         color_scheme = "auto"
-    scene = _canvas_scene(project, view, color_scheme)
+    scene = _canvas_scene(project, view, color_scheme, dynamic_variant)
     width = float(scene["width"])
     height = float(scene["height"])
     data_json = _json_for_script(scene)
