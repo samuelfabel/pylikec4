@@ -302,6 +302,12 @@ class LikeC4Project:
         """Compile every `.c4` / `.likec4` file found under a directory."""
         return cls.from_files([Path(path)])
 
+    def lint(self, **kwargs):
+        """Run architecture lint rules against this project."""
+        from .lint import lint_project
+
+        return lint_project(self, **kwargs)
+
     # -- queries ------------------------------------------------------------
 
     @property
@@ -339,11 +345,17 @@ class LikeC4Project:
         view_id: str | None = None,
         *,
         color_scheme: str = "auto",
+        dynamic_variant: str = "diagram",
     ) -> str:
         """Render a view to an SVG string."""
         from .render import render_view_svg
 
-        return render_view_svg(self, view_id, color_scheme=color_scheme)
+        return render_view_svg(
+            self,
+            view_id,
+            color_scheme=color_scheme,
+            dynamic_variant=dynamic_variant,
+        )
 
     def render_webcomponent(
         self,
@@ -371,13 +383,19 @@ class LikeC4Project:
         view_id: str | None = None,
         *,
         color_scheme: str = "auto",
+        dynamic_variant: str = "diagram",
     ) -> str:
         """Render a view with HTML5 canvas and CSS clip-path hotspots."""
         from .canvas_render import render_resolved_canvas
 
         view = self.get_view(view_id)
         resolved = self.evaluate_view(view.id)
-        return render_resolved_canvas(self, resolved, color_scheme=color_scheme)
+        return render_resolved_canvas(
+            self,
+            resolved,
+            color_scheme=color_scheme,
+            dynamic_variant=dynamic_variant,
+        )
 
     def render_html(
         self,
@@ -402,9 +420,19 @@ class LikeC4Project:
         view = self.get_view(view_id)
         resolved = self.evaluate_view(view.id)
         if renderer == "svg":
-            body = render_view_svg(self, view.id, color_scheme=color_scheme)
+            body = render_view_svg(
+                self,
+                view.id,
+                color_scheme=color_scheme,
+                dynamic_variant=dynamic_variant,
+            )
         elif renderer == "canvas":
-            body = render_resolved_canvas(self, resolved, color_scheme=color_scheme)
+            body = render_resolved_canvas(
+                self,
+                resolved,
+                color_scheme=color_scheme,
+                dynamic_variant=dynamic_variant,
+            )
         elif renderer == "webcomponent":
             body = render_resolved_webcomponent(
                 self,
