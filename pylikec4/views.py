@@ -20,6 +20,15 @@ class ResolvedEdge:
 
 
 @dataclass
+class ResolvedStep:
+    source: str
+    target: str
+    title: str | None = None
+    style: dict[str, Any] = field(default_factory=dict)
+    navigate_to: str | None = None
+
+
+@dataclass
 class ResolvedView:
     id: str
     title: str
@@ -28,6 +37,9 @@ class ResolvedView:
     elements: list[str]
     edges: list[ResolvedEdge]
     styles: dict[str, dict[str, Any]]
+    kind: str = "element"
+    variant: str | None = None
+    steps: list[ResolvedStep] = field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------
@@ -178,7 +190,179 @@ def _collect_extended(project: LikeC4Project, view: ViewDecl) -> tuple[ViewDecl,
     return chain[-1], chain
 
 
+def _evaluate_dynamic_view(project: LikeC4Project, view: ViewDecl) -> ResolvedView:
+    """Evaluate a dynamic view into ordered steps and the actors that take part."""
+    elements = project.elements
+    _final_view, chain = _collect_extended(project, view)
+
+    scope_ref: str | None = None
+    for v in reversed(chain):
+        if v.scope is not None:
+            scope_ref = v.scope
+            break
+    scope: str | None = None
+    if scope_ref is not None:
+        try:
+            scope = _resolve_ref(scope_ref, [None], elements)
+        except Exception as exc:
+            raise ViewError(
+                f"view '{view.id}': cannot resolve scope '{scope_ref}': {exc}"
+            ) from exc
+
+    view_title = next(
+        (v.title for v in reversed(chain) if v.title is not None), None
+    )
+    description = next(
+        (v.description for v in reversed(chain) if v.description is not None), None
+    )
+    variant = next(
+        (v.variant for v in reversed(chain) if v.variant is not None), None
+    )
+
+    visible: list[str] = []
+    overrides: dict[str, dict[str, Any]] = {}
+
+    def add_visible(eid: str) -> None:
+        if eid not in visible:
+            visible.append(eid)
+
+    def remove_visible(eid: str) -> None:
+        for item in [v for v in visible if v == eid or v.startswith(eid + ".")]:
+            visible.remove(item)
+            overrides.pop(item, None)
+
+    # include predicates add context elements and set their order; steps follow.
+    for v in chain:
+        for pred in v.predicates:
+            if pred.is_relation or pred.element is None:
+                continue
+            matched = _match_selector(pred.element, project, scope, visible)
+            if pred.condition is not None:
+                matched = [
+                    eid
+                    for eid in matched
+                    if _condition_matches(
+                        pred.condition,
+                        elements[eid].kind,
+                        _effective_tags(project, elements[eid]),
+                    )
+                ]
+            if pred.op == "include":
+                for eid in matched:
+                    add_visible(eid)
+                    if pred.overrides:
+                        overrides.setdefault(eid, {}).update(pred.overrides)
+            else:
+                for eid in matched:
+                    remove_visible(eid)
+
+    ref_scope = _scope_chain(scope, elements) if scope is not None else [None]
+
+    def resolve_step_ref(ref: str, line: int) -> str:
+        try:
+            return _resolve_ref(ref, ref_scope, elements)
+        except Exception as exc:
+            where = f" (line {line})" if line else ""
+            raise ViewError(f"dynamic view '{view.id}': {exc}{where}") from exc
+
+    def find_relationship(source: str, target: str) -> Relationship | None:
+        for rel in project.relationships:
+            if rel.source == source and rel.target == target:
+                return rel
+        for rel in project.relationships:
+            if rel.source == target and rel.target == source:
+                return rel
+        return None
+
+    steps: list[ResolvedStep] = []
+    for v in chain:
+        for decl in v.steps:
+            source = resolve_step_ref(decl.source, decl.line)
+            target = resolve_step_ref(decl.target, decl.line)
+            rel = find_relationship(source, target)
+            style = dict(rel.style) if rel is not None else {}
+            style.update(decl.style)
+            title = decl.title
+            if title is None and rel is not None:
+                title = rel.title
+            steps.append(
+                ResolvedStep(
+                    source=source,
+                    target=target,
+                    title=title,
+                    style=style,
+                    navigate_to=decl.navigate_to,
+                )
+            )
+            add_visible(source)
+            add_visible(target)
+
+    # Diagram variant: one edge per direction, with the step numbers in the label.
+    edges: list[ResolvedEdge] = []
+    grouped_edges: dict[tuple[str, str], list[tuple[int, ResolvedStep]]] = {}
+    for number, step in enumerate(steps, 1):
+        grouped_edges.setdefault((step.source, step.target), []).append(
+            (number, step)
+        )
+    for (source, target), items in grouped_edges.items():
+        labels: list[str] = []
+        style: dict[str, Any] = {}
+        for number, step in items:
+            labels.append(f"{number}. {step.title}" if step.title else str(number))
+            style.update(step.style)
+        edges.append(
+            ResolvedEdge(
+                source=source,
+                target=target,
+                title="; ".join(labels),
+                style=style,
+            )
+        )
+
+    resolved_styles: dict[str, dict[str, Any]] = {
+        eid: dict(elements[eid].style) for eid in visible
+    }
+    rules: list[StyleRule] = []
+    for v in chain:
+        rules.extend(v.local_styles)
+        rules.extend(v.styles)
+    for rule in rules:
+        targets: set[str] = set()
+        for selector in rule.selectors:
+            targets.update(
+                _match_selector(
+                    selector,
+                    project,
+                    scope,
+                    visible,
+                    for_style=True,
+                    visible=visible,
+                )
+            )
+        for eid in targets:
+            if eid in resolved_styles:
+                resolved_styles[eid].update(rule.style)
+    for eid, over in overrides.items():
+        if eid in resolved_styles:
+            resolved_styles[eid].update(over)
+
+    return ResolvedView(
+        id=view.id,
+        title=view_title or view.id,
+        description=description,
+        scope=scope,
+        elements=visible,
+        edges=edges,
+        styles=resolved_styles,
+        kind="dynamic",
+        variant=variant,
+        steps=steps,
+    )
+
+
 def evaluate_view(project: LikeC4Project, view: ViewDecl) -> ResolvedView:
+    if view.kind == "dynamic":
+        return _evaluate_dynamic_view(project, view)
     elements = project.elements
     final_view, chain = _collect_extended(project, view)
 
