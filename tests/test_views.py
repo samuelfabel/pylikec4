@@ -306,6 +306,70 @@ def test_inheritance_with_extends():
     assert scoped_child.styles["a"]["opacity"] == "20%"
 
 
+def test_dynamic_view_steps_include_and_derived_labels():
+    project = LikeC4Project.from_source(
+        """
+        specification { element actor element component }
+        model {
+          user = actor 'User'
+          sys = component 'Sys' {
+            web = component 'Web'
+            api = component 'API'
+            web -> api 'calls'
+          }
+          user -> web 'opens'
+        }
+        views {
+          dynamic view flow {
+            title 'Flow'
+            user -> web
+            web -> api
+            web <- api 'returns'
+            api -> api 'loops'
+            include sys
+            style sys { color muted }
+          }
+          dynamic view seq {
+            variant sequence
+            user -> web -> api
+          }
+        }
+        """
+    )
+    flow = project.evaluate_view("flow")
+    assert flow.kind == "dynamic" and flow.variant is None
+    assert flow.title == "Flow"
+    assert flow.elements == ["sys", "user", "sys.web", "sys.api"]
+    assert [(s.source, s.target, s.title) for s in flow.steps] == [
+        ("user", "sys.web", "opens"),
+        ("sys.web", "sys.api", "calls"),
+        ("sys.api", "sys.web", "returns"),
+        ("sys.api", "sys.api", "loops"),
+    ]
+    assert flow.styles["sys"]["color"] == "muted"
+    edges = {(e.source, e.target): e.title for e in flow.edges}
+    assert edges[("user", "sys.web")] == "1. opens"
+    assert edges[("sys.web", "sys.api")] == "2. calls"
+    assert edges[("sys.api", "sys.web")] == "3. returns"
+    assert edges[("sys.api", "sys.api")] == "4. loops"
+
+    seq = project.evaluate_view("seq")
+    assert seq.variant == "sequence"
+    assert [(s.source, s.target) for s in seq.steps] == [
+        ("user", "sys.web"),
+        ("sys.web", "sys.api"),
+    ]
+
+
+def test_dynamic_view_unknown_reference_raises_view_error():
+    project = LikeC4Project.from_source(
+        "specification { element component } model { a = component 'A' } "
+        "views { dynamic view d { a -> missing } }"
+    )
+    with pytest.raises(ViewError, match="missing"):
+        project.evaluate_view("d")
+
+
 def test_view_errors():
     project = LikeC4Project.from_source(
         "specification { element system } model { a = system } views { view v { include * } }"

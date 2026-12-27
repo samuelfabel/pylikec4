@@ -142,7 +142,7 @@ def test_parse_strings_triple_quotes_comments_and_escapes():
         /* block comment */
         specification { element system }
         model {
-          sys = system "It's \\"quoted\\"" {
+          sys = system "It's \\\"quoted\\\"" {
             description """
             # Markdown
             Multi-line description
@@ -208,7 +208,7 @@ def test_parse_predicates_selectors_where_style_with_and_group():
     )
 
 
-def test_parse_skips_dynamic_deployment_and_global():
+def test_parse_dynamic_and_skips_deployment_and_global():
     parsed = parse_source(
         """
         specification { element system }
@@ -221,13 +221,52 @@ def test_parse_skips_dynamic_deployment_and_global():
         model { sys = system 'Sys' }
         views {
           global style mute
-          dynamic view seq { includes * }
+          dynamic view seq { sys -> sys 'loop' }
           deployment view dep { include * }
           view main { include * }
         }
         """
     )
-    assert [v.id for v in parsed.views] == ["main"]
+    assert [v.id for v in parsed.views] == ["seq", "main"]
+    assert parsed.views[0].kind == "dynamic"
+    assert parsed.views[1].kind == "element"
+
+
+def test_parse_dynamic_view_steps_variant_and_blocks():
+    parsed = parse_source(
+        """
+        specification { element component }
+        model { a = component 'A' b = component 'B' c = component 'C' }
+        views {
+          dynamic view seq {
+            title 'Flow'
+            variant sequence
+            include c, b
+            a -> b 'one' -> c
+            b <- c 'back'
+            a -> a { title 'self' navigateTo other }
+            parallel {
+              b -> c 'in parallel'
+            }
+            style * { opacity 50% }
+          }
+        }
+        """
+    )
+    view = parsed.views[0]
+    assert view.id == "seq" and view.kind == "dynamic"
+    assert view.variant == "sequence"
+    assert view.title == "Flow"
+    assert [p.element.parts for p in view.predicates] == [("c",), ("b",)]
+    assert [(s.source, s.target, s.title) for s in view.steps] == [
+        ("a", "b", "one"),
+        ("b", "c", None),
+        ("c", "b", "back"),
+        ("a", "a", "self"),
+        ("b", "c", "in parallel"),
+    ]
+    assert view.steps[3].navigate_to == "other"
+    assert view.styles and view.styles[0].style == {"opacity": "50%"}
 
 
 def test_parse_unnamed_view_gets_generated_id():

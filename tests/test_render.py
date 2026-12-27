@@ -315,3 +315,257 @@ def test_examples_render_all_views_to_valid_xml():
                 svg = project.render_svg(view_id, color_scheme=scheme)
                 parse_svg(svg)
                 assert len(svg) > 200
+
+
+def test_layered_layout_reduces_crossings():
+    from pylikec4.layout import LayoutNode, _layered
+
+    nodes = [
+        LayoutNode(id=name, x=0.0, y=0.0, w=100.0, h=40.0)
+        for name in ("a", "b", "c", "d")
+    ]
+    _layered(nodes, [(0, 3), (1, 2)])
+    # a -> d and b -> c cross in input order; the second layer must flip.
+    assert nodes[0].y < nodes[1].y
+    assert nodes[3].y < nodes[2].y
+    assert nodes[3].x > nodes[0].x
+
+
+def test_edges_use_fixed_ports_shared_by_svg_and_canvas():
+    from pylikec4.layout import absolute_boxes, build_layout, route_edges
+    from pylikec4.render import _fmt
+
+    project = LikeC4Project.from_source(
+        """
+        specification { element component }
+        model {
+          a = component 'A'
+          b = component 'B'
+          c = component 'C'
+          a -> b 'one'
+          a -> c 'two'
+        }
+        views { view index { include * } }
+        """
+    )
+    view = project.evaluate_view()
+    root_nodes, _, _ = build_layout(project, view)
+    boxes = absolute_boxes(root_nodes)
+    routes = route_edges(view, boxes)
+    assert all(route is not None for route in routes)
+    a_box = boxes["a"]
+    start_ys = set()
+    for edge, route in zip(view.edges, routes):
+        assert route.p1[0] == pytest.approx(a_box.x + a_box.w)
+        assert route.p2[0] == pytest.approx(boxes[edge.target].x)
+        start_ys.add(round(route.p1[1], 3))
+    assert len(start_ys) == 2
+
+    svg = project.render_svg()
+    first = routes[0]
+    assert f'M{_fmt(first.p1[0])},{_fmt(first.p1[1])} C' in svg
+
+    scene = _embedded_json(project.render_canvas(), "plc4-scene")
+    for payload, route in zip(scene["edges"], routes):
+        assert payload["p1"] == pytest.approx(list(route.p1))
+        assert payload["p2"] == pytest.approx(list(route.p2))
+
+
+DYNAMIC_C4 = """
+        specification { element actor element component }
+        model {
+          user = actor 'User'
+          cloud = component 'Cloud' {
+            web = component 'Web'
+            api = component 'API'
+            web -> api 'calls'
+          }
+          user -> web 'opens'
+        }
+        views {
+          dynamic view flow {
+            variant sequence
+            title 'Flow'
+            user -> web 'opens'
+            web -> api 'calls'
+            api -> web 'returns'
+            api -> api 'retries'
+          }
+          dynamic view flow_diagram {
+            title 'Flow diagram'
+            user -> web 'opens'
+            web -> api 'calls'
+          }
+        }
+        """
+
+
+def test_render_dynamic_view_sequence_and_diagram_svg():
+    project = LikeC4Project.from_source(DYNAMIC_C4)
+    svg = project.render_svg("flow")
+    parse_svg(svg)
+    assert 'data-view-kind="dynamic"' in svg
+    assert 'data-variant="sequence"' in svg
+    assert 'class="plc4-seq-lifeline"' in svg
+    assert 'class="plc4-seq-msg"' in svg
+    assert 'data-step="1"' in svg and 'data-step="4"' in svg
+    assert "1. opens" in svg and "4. retries" in svg
+    # The DSL variant wins over a diagram request.
+    assert 'data-variant="sequence"' in project.render_svg(
+        "flow", dynamic_variant="diagram"
+    )
+    # A dynamic view without a DSL variant defaults to the numbered diagram.
+    diagram = project.render_svg("flow_diagram")
+    parse_svg(diagram)
+    assert 'data-view-kind="dynamic"' not in diagram
+    assert "1. opens" in diagram and "2. calls" in diagram
+    # A sequence request draws the same view as a sequence diagram.
+    seq = project.render_svg("flow_diagram", dynamic_variant="sequence")
+    parse_svg(seq)
+    assert 'data-variant="sequence"' in seq
+    assert 'data-step="2"' in seq
+
+
+def test_webcomponent_and_canvas_draw_dynamic_views_as_sequence():
+    project = LikeC4Project.from_source(DYNAMIC_C4)
+    html = project.render_webcomponent("flow_diagram", dynamic_variant="sequence")
+    assert 'dynamic-variant="sequence"' in html
+    data = _embedded_json(html, "plc4-data")
+    view_svg = next(v["svg"] for v in data["views"] if v["id"] == "flow_diagram")
+    assert 'data-variant="sequence"' in view_svg
+
+    canvas_html = project.render_canvas("flow")
+    scene = _embedded_json(canvas_html, "plc4-scene")
+    assert scene["kind"] == "sequence"
+    assert scene["lifelines"] and scene["steps"] and scene["nodes"]
+    assert scene["containers"] == [] and scene["edges"] == []
+    assert scene["steps"][0]["label"]["text"] == "1. opens"
+    assert scene["steps"][3]["self"] is True
+    assert 'clip-path:' in canvas_html
+    assert scene["steps"][0]["tx"] != scene["steps"][0]["sx"]
+    # Sequence messages are solid by default, like the SVG renderer.
+    assert scene["steps"][0]["dash"] == []
+
+    diagram_scene = _embedded_json(project.render_canvas("flow_diagram"), "plc4-scene")
+    assert "kind" not in diagram_scene
+    assert any(edge["label"]["text"] == "1. opens" for edge in diagram_scene["edges"])
+
+
+def test_sequence_labels_fit_viewbox_and_do_not_cover_self_loop():
+    from pylikec4.sequence import SEQ_SELF_LOOP_W, build_sequence_layout
+
+    project = LikeC4Project.from_source(
+        """
+        specification { element actor element component }
+        model {
+          a = actor 'A'
+          b = component 'B'
+          c = component 'C'
+        }
+        views {
+          dynamic view seq {
+            variant sequence
+            c -> c 'a very long self call title that should stay clear of the loop'
+            c -> a 'a very long message title going to the leftmost actor in the view'
+            a -> b 'a very long message title crossing the middle of the diagram'
+          }
+        }
+        """
+    )
+    view = project.evaluate_view("seq")
+    layout = build_sequence_layout(project, view)
+    for row in layout.rows:
+        assert row.label_x - row.label_w / 2 >= 8.0
+        assert row.label_x + row.label_w / 2 <= layout.width - 8.0
+    self_row = layout.rows[0]
+    assert self_row.self_loop is True
+    assert self_row.label_x - self_row.label_w / 2 >= self_row.sx + SEQ_SELF_LOOP_W
+
+    # Canvas and SVG share the same label geometry.
+    scene = _embedded_json(project.render_canvas("seq"), "plc4-scene")
+    for payload, row in zip(scene["steps"], layout.rows):
+        assert payload["label"]["x"] == pytest.approx(row.label_x)
+        assert payload["label"]["y"] == pytest.approx(row.label_y)
+        assert payload["label"]["w"] == pytest.approx(row.label_w)
+        assert payload["label"]["text"] == row.label
+    assert scene["steps"][0]["loop"]["x"] == pytest.approx(
+        self_row.sx + SEQ_SELF_LOOP_W
+    )
+    svg = project.render_svg("seq")
+    parse_svg(svg)
+    view_box = re.search(r'viewBox="0 0 ([0-9.]+) ([0-9.]+)"', svg)
+    assert view_box is not None
+    assert float(view_box.group(1)) == pytest.approx(layout.width)
+    from pylikec4.render import _fmt
+
+    for row in layout.rows:
+        assert f'x="{_fmt(row.label_x - row.label_w / 2)}"' in svg
+        assert f'y="{_fmt(row.label_y - 10)}"' in svg
+
+
+def test_diagram_edge_labels_do_not_cover_nodes():
+    from pylikec4.layout import absolute_boxes, build_layout, edge_label_text, edge_label_width, route_edges
+
+    project = LikeC4Project.from_source(
+        """
+        specification { element actor element component }
+        model {
+          a = actor 'Customer'
+          b = component 'Storefront Web Application'
+          c = component 'Orders API'
+          d = component 'Orders Database'
+          a -> b 'opens the storefront in a browser'
+          b -> c 'sends a very long request title to create a new order'
+          c -> d 'stores the order'
+        }
+        views {
+          dynamic view flow {
+            a -> b 'opens the storefront in a browser'
+            b -> c 'sends a very long request title to create a new order'
+            c -> d 'stores the order'
+          }
+        }
+        """
+    )
+    view = project.evaluate_view("flow")
+    root_nodes, width, _ = build_layout(project, view)
+    boxes = absolute_boxes(root_nodes)
+    routes = route_edges(view, boxes)
+    for edge, route in zip(view.edges, routes):
+        assert route is not None
+        midx, midy = route.midpoint()
+        label_w = edge_label_width(edge_label_text(edge.title))
+        left, right = midx - label_w / 2, midx + label_w / 2
+        top, bottom = midy - 10, midy + 10
+        for eid, box in boxes.items():
+            overlaps = (
+                left < box.x + box.w
+                and right > box.x
+                and top < box.y + box.h
+                and bottom > box.y
+            )
+            assert not overlaps, f"label of {edge.source}->{edge.target} covers {eid}"
+        assert left >= 0 and right <= width
+    assert width > 0
+
+
+def test_self_loop_uses_fixed_ports():
+    from pylikec4.layout import LayoutBox, route_edges
+    from pylikec4.views import ResolvedEdge, ResolvedView
+
+    boxes = {"a": LayoutBox(10.0, 20.0, 100.0, 60.0)}
+    view = ResolvedView(
+        id="index",
+        title="",
+        description=None,
+        scope=None,
+        elements=["a"],
+        edges=[ResolvedEdge(source="a", target="a", title="calls itself")],
+        styles={},
+    )
+    routes = route_edges(view, boxes)
+    assert len(routes) == 1 and routes[0] is not None
+    route = routes[0]
+    assert route.p1[0] == pytest.approx(boxes["a"].x + boxes["a"].w)
+    assert route.p2[0] == pytest.approx(boxes["a"].x + boxes["a"].w)
+    assert route.p1[1] < route.p2[1]
