@@ -25,6 +25,23 @@ GAP_H = 96.0
 GAP_V = 48.0
 GRID_GAP_H = 40.0
 GRID_GAP_V = 32.0
+EDGE_LABEL_MAX_CHARS = 60
+EDGE_LABEL_CHAR_W = 6.4
+EDGE_LABEL_MIN_W = 24.0
+EDGE_LABEL_PAD = 16.0
+
+
+def edge_label_text(title: str | None) -> str:
+    """Truncate an edge label the same way in every renderer."""
+    if not title:
+        return ""
+    if len(title) <= EDGE_LABEL_MAX_CHARS:
+        return title
+    return title[: EDGE_LABEL_MAX_CHARS - 1].rstrip() + "…"
+
+
+def edge_label_width(text: str) -> float:
+    return max(EDGE_LABEL_MIN_W, EDGE_LABEL_CHAR_W * len(text) + EDGE_LABEL_PAD)
 
 
 @dataclass
@@ -44,6 +61,22 @@ class LayoutBox:
     y: float
     w: float
     h: float
+
+
+@dataclass
+class EdgeRoute:
+    """Cubic bezier geometry of one edge, shared by all renderers."""
+
+    p1: tuple[float, float]
+    c1: tuple[float, float]
+    c2: tuple[float, float]
+    p2: tuple[float, float]
+
+    def midpoint(self) -> tuple[float, float]:
+        return (
+            (self.p1[0] + 3 * self.c1[0] + 3 * self.c2[0] + self.p2[0]) / 8,
+            (self.p1[1] + 3 * self.c1[1] + 3 * self.c2[1] + self.p2[1]) / 8,
+        )
 
 
 def wrap_text(text: str, max_chars: int, max_lines: int | None = None) -> list[str]:
@@ -129,7 +162,86 @@ def _grid(nodes: list[LayoutNode]) -> tuple[float, float]:
     return total_w, total_h
 
 
-def _layered(nodes: list[LayoutNode], edges: list[tuple[int, int]]) -> tuple[float, float]:
+def _count_crossings(
+    layers: list[list[int]], edges: list[tuple[int, int]]
+) -> int:
+    """Count pairs of edges that cross between the same two layers."""
+    layer_of: dict[int, int] = {}
+    pos: dict[int, int] = {}
+    for rank, layer in enumerate(layers):
+        for index, node in enumerate(layer):
+            layer_of[node] = rank
+            pos[node] = index
+    unique = [(a, b) for a, b in edges if a != b]
+    crossings = 0
+    for i, (a1, b1) in enumerate(unique):
+        span1 = frozenset((layer_of[a1], layer_of[b1]))
+        for a2, b2 in unique[i + 1 :]:
+            if a1 == a2 or b1 == b2:
+                continue
+            if span1 != frozenset((layer_of[a2], layer_of[b2])):
+                continue
+            if (pos[a1] - pos[a2]) * (pos[b1] - pos[b2]) < 0:
+                crossings += 1
+    return crossings
+
+
+def _sort_layer(
+    layer: list[int],
+    ref: dict[int, int],
+    neighbors: dict[int, set[int]],
+    initial: dict[int, int],
+) -> list[int]:
+    """Order one layer by the average position of its neighbours in `ref`."""
+    current_index = {node: index for index, node in enumerate(layer)}
+
+    def key(node: int) -> tuple[float, int]:
+        positions = [ref[n] for n in neighbors[node] if n in ref]
+        if positions:
+            barycenter = sum(positions) / len(positions)
+        else:
+            barycenter = float(current_index[node])
+        return barycenter, initial[node]
+
+    return sorted(layer, key=key)
+
+
+def _order_layers(
+    layers: list[list[int]], edges: list[tuple[int, int]]
+) -> list[list[int]]:
+    """Reduce edge crossings with barycenter sweeps, keeping the best order."""
+    if len(layers) < 2:
+        return layers
+    initial = {node: i for layer in layers for i, node in enumerate(layer)}
+    neighbors: dict[int, set[int]] = {node: set() for node in initial}
+    for a, b in edges:
+        if a != b:
+            neighbors[a].add(b)
+            neighbors[b].add(a)
+    current = [list(layer) for layer in layers]
+    best = [list(layer) for layer in current]
+    best_count = _count_crossings(best, edges)
+    for _ in range(6):
+        for rank in range(1, len(current)):
+            ref = {node: i for i, node in enumerate(current[rank - 1])}
+            current[rank] = _sort_layer(current[rank], ref, neighbors, initial)
+        for rank in range(len(current) - 2, -1, -1):
+            ref = {node: i for i, node in enumerate(current[rank + 1])}
+            current[rank] = _sort_layer(current[rank], ref, neighbors, initial)
+        count = _count_crossings(current, edges)
+        if count < best_count:
+            best = [list(layer) for layer in current]
+            best_count = count
+        if best_count == 0:
+            break
+    return best
+
+
+def _layered(
+    nodes: list[LayoutNode],
+    edges: list[tuple[int, int]],
+    edge_labels: list[float] | None = None,
+) -> tuple[float, float]:
     n = len(nodes)
     preds: list[list[int]] = [[] for _ in range(n)]
     for a, b in edges:
@@ -154,13 +266,27 @@ def _layered(nodes: list[LayoutNode], edges: list[tuple[int, int]]) -> tuple[flo
 
     max_rank = max(rank.values())
     layers = [[i for i in order if rank[i] == r] for r in range(max_rank + 1)]
+    layers = _order_layers(layers, edges)
     col_w = [max(nodes[i].w for i in layer) for layer in layers]
+
+    # Widen the gap between two neighbouring layers when an edge label does not
+    # fit in the default gap, so labels never cover the node boxes.
+    gaps = [GAP_H] * max(0, len(layers) - 1)
+    if edge_labels:
+        for (a, b), label_w in zip(edges, edge_labels):
+            if a == b or label_w <= 0:
+                continue
+            ra, rb = rank[a], rank[b]
+            if abs(ra - rb) != 1:
+                continue
+            boundary = min(ra, rb)
+            gaps[boundary] = max(gaps[boundary], label_w + 2 * EDGE_LABEL_PAD)
     col_x: list[float] = []
-    x = 0.0
-    for cw in col_w:
-        col_x.append(x)
-        x += cw + GAP_H
-    total_w = x - GAP_H
+    if col_w:
+        col_x.append(0.0)
+        for r in range(1, len(col_w)):
+            col_x.append(col_x[-1] + col_w[r - 1] + gaps[r - 1])
+    total_w = (col_x[-1] + col_w[-1]) if col_w else 0.0
 
     stack_h = [
         sum(nodes[i].h for i in layer) + GAP_V * (len(layer) - 1) for layer in layers
@@ -176,13 +302,17 @@ def _layered(nodes: list[LayoutNode], edges: list[tuple[int, int]]) -> tuple[flo
     return total_w, total_h
 
 
-def arrange(nodes: list[LayoutNode], edges: list[tuple[int, int]]) -> tuple[float, float]:
+def arrange(
+    nodes: list[LayoutNode],
+    edges: list[tuple[int, int]],
+    edge_labels: list[float] | None = None,
+) -> tuple[float, float]:
     """Place sibling nodes relative to (0, 0) and return the content size."""
     if not nodes:
         return 0.0, 0.0
     if not edges:
         return _grid(nodes)
-    return _layered(nodes, edges)
+    return _layered(nodes, edges, edge_labels)
 
 
 def build_layout(
@@ -211,16 +341,20 @@ def build_layout(
             current = in_view_parent.get(current)
         return None
 
-    def local_edges(parent_id: str | None, siblings: list[str]) -> list[tuple[int, int]]:
+    def local_edges(
+        parent_id: str | None, siblings: list[str]
+    ) -> tuple[list[tuple[int, int]], list[float]]:
         index = {eid: i for i, eid in enumerate(siblings)}
         out: list[tuple[int, int]] = []
+        widths: list[float] = []
         for edge in view.edges:
             a = map_endpoint(edge.source, parent_id)
             b = map_endpoint(edge.target, parent_id)
             if a is None or b is None or a == b:
                 continue
             out.append((index[a], index[b]))
-        return out
+            widths.append(edge_label_width(edge_label_text(edge.title)))
+        return out, widths
 
     def build_node(eid: str) -> LayoutNode:
         element = elements[eid]
@@ -230,8 +364,8 @@ def build_layout(
             width, height = leaf_dimensions(element, style)
             return LayoutNode(id=eid, x=0.0, y=0.0, w=width, h=height, container=False)
         child_nodes = [build_node(child) for child in child_ids]
-        edges = local_edges(eid, child_ids)
-        content_w, content_h = arrange(child_nodes, edges)
+        edges, labels = local_edges(eid, child_ids)
+        content_w, content_h = arrange(child_nodes, edges, labels)
         for node in child_nodes:
             node.x += CONTAINER_PAD
             node.y += CONTAINER_HEADER + CONTAINER_PAD
@@ -251,8 +385,8 @@ def build_layout(
         return [], 360.0, 120.0
 
     root_nodes = [build_node(root) for root in roots]
-    edges = local_edges(None, roots)
-    arrange(root_nodes, edges)
+    edges, labels = local_edges(None, roots)
+    arrange(root_nodes, edges, labels)
     for node in root_nodes:
         node.x += MARGIN
         node.y += MARGIN
@@ -274,6 +408,94 @@ def absolute_boxes(root_nodes: list[LayoutNode]) -> dict[str, LayoutBox]:
     for root in root_nodes:
         walk(root, 0.0, 0.0)
     return boxes
+
+
+def _side_pair(src: LayoutBox, tgt: LayoutBox) -> tuple[str, str]:
+    """Pick facing sides of two boxes from their relative position."""
+    dx = (tgt.x + tgt.w / 2) - (src.x + src.w / 2)
+    dy = (tgt.y + tgt.h / 2) - (src.y + src.h / 2)
+    if abs(dx) >= abs(dy):
+        return ("right", "left") if dx >= 0 else ("left", "right")
+    return ("bottom", "top") if dy >= 0 else ("top", "bottom")
+
+
+def _port_point(box: LayoutBox, side: str, fraction: float) -> tuple[float, float]:
+    if side == "right":
+        return box.x + box.w, box.y + box.h * fraction
+    if side == "left":
+        return box.x, box.y + box.h * fraction
+    if side == "bottom":
+        return box.x + box.w * fraction, box.y + box.h
+    return box.x + box.w * fraction, box.y
+
+
+def route_edges(
+    view: ResolvedView, boxes: dict[str, LayoutBox]
+) -> list[EdgeRoute | None]:
+    """Anchor every edge on fixed ports and return its bezier geometry.
+
+    Each node side has evenly spaced ports. Edges sharing a side are sorted by
+    the position of the opposite endpoint, so their ports never overlap.
+    """
+    routes: list[EdgeRoute | None] = [None] * len(view.edges)
+    ports: dict[tuple[str, str], list[tuple[float, int, str]]] = {}
+    for index, edge in enumerate(view.edges):
+        src = boxes.get(edge.source)
+        tgt = boxes.get(edge.target)
+        if src is None or tgt is None or edge.source == edge.target:
+            continue
+        src_side, tgt_side = _side_pair(src, tgt)
+        other_tgt = (
+            tgt.y + tgt.h / 2 if src_side in ("left", "right") else tgt.x + tgt.w / 2
+        )
+        other_src = (
+            src.y + src.h / 2 if tgt_side in ("left", "right") else src.x + src.w / 2
+        )
+        ports.setdefault((edge.source, src_side), []).append(
+            (other_tgt, index, "source")
+        )
+        ports.setdefault((edge.target, tgt_side), []).append(
+            (other_src, index, "target")
+        )
+
+    endpoints: list[dict[str, tuple[float, float]]] = [
+        {} for _ in view.edges
+    ]
+    for (node_id, side), entries in ports.items():
+        entries.sort(key=lambda item: (item[0], item[1], item[2]))
+        total = len(entries)
+        for position, (_, edge_index, end) in enumerate(entries):
+            fraction = (position + 1) / (total + 1)
+            endpoints[edge_index][end] = _port_point(boxes[node_id], side, fraction)
+
+    for index, edge in enumerate(view.edges):
+        src = boxes.get(edge.source)
+        tgt = boxes.get(edge.target)
+        if src is None or tgt is None:
+            continue
+        if edge.source == edge.target:
+            p1 = _port_point(src, "right", 0.35)
+            p2 = _port_point(src, "right", 0.65)
+            reach = max(48.0, src.w * 0.35)
+            routes[index] = EdgeRoute(
+                p1, (p1[0] + reach, p1[1]), (p2[0] + reach, p2[1]), p2
+            )
+            continue
+        p1 = endpoints[index]["source"]
+        p2 = endpoints[index]["target"]
+        src_side = _side_pair(src, tgt)[0]
+        if src_side in ("left", "right"):
+            sign = 1.0 if src_side == "right" else -1.0
+            reach = max(30.0, abs(p2[0] - p1[0]) * 0.45)
+            c1 = (p1[0] + sign * reach, p1[1])
+            c2 = (p2[0] - sign * reach, p2[1])
+        else:
+            sign = 1.0 if src_side == "bottom" else -1.0
+            reach = max(30.0, abs(p2[1] - p1[1]) * 0.45)
+            c1 = (p1[0], p1[1] + sign * reach)
+            c2 = (p2[0], p2[1] - sign * reach)
+        routes[index] = EdgeRoute(p1, c1, c2, p2)
+    return routes
 
 
 def iter_nodes(root_nodes: list[LayoutNode]) -> list[LayoutNode]:
