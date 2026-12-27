@@ -85,6 +85,32 @@ def test_cli_render_webcomponent_svg_canvas_and_html(tmp_path):
     assert "<svg" in stdout.stdout
 
 
+def test_cli_renders_dynamic_view_sequence(tmp_path):
+    model = tmp_path / "dynamic.c4"
+    model.write_text(
+        """
+        specification { element actor element component }
+        model {
+          user = actor 'User'
+          api = component 'API'
+          user -> api 'calls'
+        }
+        views {
+          dynamic view flow { user -> api }
+        }
+        """,
+        encoding="utf-8",
+    )
+    result = run_cli(
+        "render", str(model), "--view", "flow", "--format", "svg",
+        "--dynamic-variant", "sequence",
+    )
+    assert result.returncode == 0, result.stderr
+    assert 'data-variant="sequence"' in result.stdout
+    assert "plc4-seq-step" in result.stdout
+    assert "1. calls" in result.stdout
+
+
 def test_cli_errors_return_nonzero(tmp_path):
     result = run_cli("render", str(EXAMPLE), "--view", "missing")
     assert result.returncode == 1

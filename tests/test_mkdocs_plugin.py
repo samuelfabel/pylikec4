@@ -142,16 +142,35 @@ def test_plugin_reads_json5_like_config_and_clears_cache(tmp_path):
     assert plugin._cache == {}
 
 
-def test_plugin_warns_for_sequence_variant(tmp_path, caplog):
-    plugin = _setup(tmp_path)
+def test_plugin_renders_dynamic_view_as_sequence(tmp_path, caplog):
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "model.c4").write_text(
+        """
+        specification { element actor element component }
+        model {
+          user = actor 'User'
+          api = component 'API'
+          user -> api 'calls'
+        }
+        views {
+          dynamic view flow { variant sequence user -> api 'calls' }
+        }
+        """,
+        encoding="utf-8",
+    )
+    plugin = LikeC4Plugin()
+    plugin.config = {"color_scheme": "auto"}
+    plugin.on_config({"docs_dir": str(docs)})
     with caplog.at_level(logging.WARNING, logger="mkdocs.plugins.pylikec4"):
         result = plugin.on_page_markdown(
-            "```likec4-view dynamic-variant=sequence\nindex\n```",
+            "```likec4-view\nflow\n```",
             _Page("index.md"),
         )
     assert "<pylikec4-view" in result
-    assert 'dynamic-variant="sequence"' in result
-    assert "sequence" in caplog.text
+    assert "plc4-seq-step" in result
+    assert "1. calls" in result
+    assert "not supported" not in caplog.text
 
 
 def test_plugin_default_root_project_without_config(tmp_path):
